@@ -11,6 +11,7 @@ Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenO
 ## Wat komt mee
 
 Koppen, vet en cursief, genummerde en geneste lijsten, tabellen, links, citaten, voetnoten en afbeeldingen. De titel komt uit het document, tenzij je er zelf een invult.
+Formules uit Word worden tekst op één regel, zoals x=(-b±√(b²-4ac))/2a. De inhoudsopgave van Word blijft weg, omdat de paginanummers op een website niet kloppen.
 Lettertypes, kleuren en kolommen neemt de extensie met opzet niet over: het artikel volgt de opmaak van de site.
 
 Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels worden verkleind. Map en breedte staan onder Opties.
@@ -53,3 +54,5 @@ Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom.
 `./build.sh` maakt `dist/com_documenttoarticle.zip`. `tests/e2e.js` doorloopt het scherm met Playwright op een testsite; de voorwaarden staan bovenin het bestand.
 
 Getest met bestanden die LibreOffice 24.2 en Apache OpenOffice 4.1.17 zelf hebben gemaakt, met en zonder macro's en wachtwoord, en met ruim 170 voorbeelddocumenten van pandoc en mammoth.
+
+Ook getest met 152 openbare bestanden die Microsoft Word (2007 tot en met 2016 en nieuwer) zelf heeft opgeslagen: de testset van Apache POI en zeven documenten van SourceForge en een bibliotheek, waaronder een handleiding van 33 bladzijden. De tekst is per woord vergeleken met die van pandoc. De documenten zelf staan niet in deze repository.

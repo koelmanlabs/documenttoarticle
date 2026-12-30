@@ -76,6 +76,8 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   ok('warns about plugin tags', /curly brackets|accolades/.test(await message(admin)), await message(admin));
   await send(admin, 'bad/links.docx');
   ok('only safe links', (await text(admin)).match(/<a /g).length === 1, await text(admin));
+  await send(admin, 'bad/math.docx');
+  ok('formulas are kept as text', (await text(admin)).includes('b<sup>2</sup>-4ac'), await text(admin));
   await send(admin, 'bad/polyglot.odt');
   const image = (await text(admin)).match(/src="([^"#]+\.png)/);
   ok('nothing hidden in the image', image && !(await (await admin.request.get(base + '/' + image[1])).body()).includes('<?php'), await text(admin));

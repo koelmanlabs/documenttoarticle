@@ -188,6 +188,11 @@ final class DocxConverter
                     }
                     break;
 
+                case 'oMath':
+                case 'oMathPara':
+                    $html .= $this->formula($node);
+                    break;
+
                 case 'ins':
                 case 'moveTo':
                 case 'smartTag':
@@ -198,6 +203,59 @@ final class DocxConverter
                     break;
             }
         }
+    }
+
+    /** Writes a formula as text on one line, because websites cannot show formulas of Word. */
+    private function formula(?\DOMElement $parent): string
+    {
+        $html = '';
+
+        foreach ($parent ? $this->children($parent) : [] as $node) {
+            $part = fn (string $name): string => $this->formula($this->child($node, $name));
+            $sub  = fn (): string => Result::format($part('sub'), ['sub' => true]);
+            $sup  = fn (): string => Result::format($part('sup'), ['sup' => true]);
+            $sign = fn (string $settings, string $name, string $default): string => ($setting = $this->find($node, [$settings, $name]))
+                ? Result::text($this->value($setting))
+                : $default;
+
+            $html .= match ($node->localName) {
+                't'       => Result::text($node->textContent),
+                'sSub'    => $part('e') . $sub(),
+                'sSup'    => $part('e') . $sup(),
+                'sSubSup' => $part('e') . $sub() . $sup(),
+                'sPre'    => $sub() . $sup() . $part('e'),
+                'f'       => self::group($part('num')) . '/' . self::group($part('den')),
+                'rad'     => Result::format($part('deg'), ['sup' => true]) . '√' . self::group($part('e')),
+                'nary'    => $sign('naryPr', 'chr', '∫') . $sub() . $sup() . ' ' . $part('e'),
+                'd'       => $sign('dPr', 'begChr', '(')
+                    . implode($sign('dPr', 'sepChr', '|'), array_map($this->formula(...), $this->all($node, 'e')))
+                    . $sign('dPr', 'endChr', ')'),
+                'func'    => $part('fName') . ' ' . $part('e'),
+                'limLow'  => $part('e') . Result::format($part('lim'), ['sub' => true]),
+                'limUpp'  => $part('e') . Result::format($part('lim'), ['sup' => true]),
+                'm'       => '[' . implode('; ', array_map(
+                    fn ($row) => implode(', ', array_map($this->formula(...), $this->all($row, 'e'))),
+                    $this->all($node, 'mr')
+                )) . ']',
+                'eqArr'   => implode('<br>', array_map($this->formula(...), $this->all($node, 'e'))),
+                'oMath'   => ($html === '' ? '' : '<br>') . $this->formula($node),
+                default   => str_ends_with($node->localName, 'Pr') || $node->localName === 'del' ? '' : $this->formula($node),
+            };
+        }
+
+        return $html;
+    }
+
+    /** Puts brackets around a part of a formula that would otherwise be read differently on one line. */
+    private static function group(string $html): string
+    {
+        return preg_match('/^(\w|<\/?su[bp]>|\.|,)*$/u', $html) ? $html : '(' . $html . ')';
+    }
+
+    /** @return \DOMElement[] */
+    private function all(\DOMElement $parent, string $name): array
+    {
+        return array_filter(iterator_to_array($this->children($parent), false), static fn ($node) => $node->localName === $name);
     }
 
     /** @param array<string, bool> $format */
