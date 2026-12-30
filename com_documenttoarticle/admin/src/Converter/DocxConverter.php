@@ -35,6 +35,9 @@ final class DocxConverter
 
     private string $folder;
 
+    /** The number of charts and diagrams so far. */
+    private int $diagrams = 0;
+
     public function __construct(private Package $package, private string $main)
     {
         $this->folder = \dirname($main) === '.' ? '' : \dirname($main) . '/';
@@ -427,7 +430,9 @@ final class DocxConverter
 
         // Diagrams and charts are not pictures, and only Word can draw them.
         foreach (['chart', 'relIds'] as $name) {
-            $this->result->skippedImages += $drawing->getElementsByTagNameNS('*', $name)->length;
+            foreach ($drawing->getElementsByTagNameNS('*', $name) as $unused) {
+                $html .= $this->result->missingImage(($name === 'chart' ? 'chart-' : 'diagram-') . ++$this->diagrams, $alt);
+            }
         }
 
         $images = [];
@@ -442,13 +447,32 @@ final class DocxConverter
         }
 
         foreach ($images as $image) {
-            $relation = $this->relations[$this->attribute($image, 'embed') ?: $this->attribute($image, 'id')] ?? null;
-            $data     = $relation && !$relation['external'] ? $this->package->image($relation['target']) : null;
+            $relation = $this->relations[$this->attribute($image, 'embed') ?: $this->attribute($image, 'link') ?: $this->attribute($image, 'id')] ?? null;
 
             // The size belongs to the whole drawing, so it only fits when there is one picture.
             $single = \count($images) === 1;
-            $html  .= $this->result->image($data, $alt ?: $image->getAttribute('o:title'), $single ? $width : 0, $single ? $height : 0);
+            $text   = $alt ?: $image->getAttribute('o:title');
+
+            if (!$relation) {
+                $html .= $this->result->missingImage('image', $text);
+            } elseif ($relation['external']) {
+                $html .= $this->result->linkedImage($relation['target'], $text);
+            } else {
+                $data  = $this->package->image($relation['target']);
+                $html .= $this->result->image($data, $text, $single ? $width : 0, $single ? $height : 0, $this->crop($image))
+                    ?? $this->result->missingImage(basename($relation['target']), $text);
+            }
         }
+    }
+
+    /** @return ?array{inches: bool, left: float, top: float, right: float, bottom: float} */
+    private function crop(\DOMElement $image): ?array
+    {
+        $rectangle = $image->parentNode instanceof \DOMElement ? $this->child($image->parentNode, 'srcRect') : null;
+        $side      = fn (string $name): float => min(1, max(0, (int) $rectangle?->getAttribute($name) / 100000));
+        $crop      = ['inches' => false, 'left' => $side('l'), 'top' => $side('t'), 'right' => $side('r'), 'bottom' => $side('b')];
+
+        return $crop['left'] + $crop['top'] + $crop['right'] + $crop['bottom'] > 0 ? $crop : null;
     }
 
     private function insideTextBox(\DOMNode $node, \DOMElement $until): bool

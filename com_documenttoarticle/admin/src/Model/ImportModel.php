@@ -12,20 +12,13 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\FormModel;
 use Joomla\Database\ParameterType;
 use Joomla\Filesystem\Folder;
-use Joomla\Filesystem\Path;
 use Joomla\String\StringHelper;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionException;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\DocumentConverter;
-use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ImageCleaner;
-use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\ImageStorage;
 
 final class ImportModel extends FormModel
 {
-    /** Larger pictures need more memory to resize than most websites have. */
-    private const MAX_RESIZE_PIXELS = 40000000;
-
-    private int $skippedImages = 0;
-
     private bool $hasMacros = false;
 
     private bool $hasTags = false;
@@ -44,11 +37,6 @@ final class ImportModel extends FormModel
     protected function loadFormData(): array
     {
         return (array) Factory::getApplication()->getUserState('com_documenttoarticle.import', []);
-    }
-
-    public function getSkippedImages(): int
-    {
-        return $this->skippedImages;
     }
 
     public function hasMacros(): bool
@@ -98,7 +86,7 @@ final class ImportModel extends FormModel
         $html   = $result->html();
 
         if ($html === '' && $result->title === '') {
-            throw new ConversionException($result->skippedImages ? 'COM_DOCUMENTTOARTICLE_ERROR_ONLY_UNSUPPORTED' : 'COM_DOCUMENTTOARTICLE_ERROR_EMPTY');
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_EMPTY');
         }
 
         $title = trim(strip_tags((string) ($data['title'] ?? ''))) ?: $result->title ?: trim(pathinfo((string) $file['name'], PATHINFO_FILENAME));
@@ -109,7 +97,11 @@ final class ImportModel extends FormModel
 
         try {
             if ($result->images) {
-                [$folder, $html] = $this->storeImages($result, $html, $alias);
+                [$folder, $addresses] = ImageStorage::store($result->images, $alias);
+
+                foreach ($addresses as $index => $address) {
+                    $html = str_replace('[[document-image-' . $index . ']]', $address, $html);
+                }
             }
 
             $id = $this->saveArticle($title, $alias, $category, $html);
@@ -121,7 +113,6 @@ final class ImportModel extends FormModel
             throw $exception;
         }
 
-        $this->skippedImages = $result->skippedImages;
         $this->hasMacros     = $result->hasMacros;
         $this->missingImages = array_values(array_unique($result->missingImages));
         $this->imageHosts    = array_values(array_unique($result->imageHosts));
@@ -211,78 +202,5 @@ final class ImportModel extends FormModel
         }
 
         return (int) $model->getState('article.id');
-    }
-
-    /** @return array{0: string, 1: string} The folder on the server, and the HTML with the addresses of the images. */
-    private function storeImages(Result $result, string $html, string $alias): array
-    {
-        $parameters = ComponentHelper::getParams('com_documenttoarticle');
-        $root       = trim(ComponentHelper::getParams('com_media')->get('image_path', 'images'), '/');
-        $base       = trim(preg_replace('#[^\w/-]+#', '', (string) $parameters->get('image_folder', 'documents')) ?? '', '/');
-        $name       = trim(preg_replace('/[^a-z0-9-]+/', '', strtolower($alias)) ?? '', '-');
-        $name       = trim(substr($name, 0, 60), '-') ?: 'document';
-        $parent     = $root . ($base === '' ? '' : '/' . $base);
-        $folder     = $parent . '/' . $name;
-
-        for ($i = 2; file_exists(JPATH_ROOT . '/' . $folder); $i++) {
-            $folder = $parent . '/' . $name . '-' . $i;
-        }
-
-        $path = Path::check(JPATH_ROOT . '/' . $folder);
-
-        if (!Folder::create($path)) {
-            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_FOLDER');
-        }
-
-        $width = (int) $parameters->get('image_width', 1600);
-
-        foreach ($result->images as $index => $image) {
-            $file        = $name . '-' . ($index + 1) . '.' . $image['extension'];
-            $orientation = $image['extension'] === 'jpg' ? ImageCleaner::orientation($image['data']) : 1;
-            $data        = ImageCleaner::clean($this->resize($image['data'], $image['extension'], $width), $image['extension'], $orientation);
-
-            if (file_put_contents($path . '/' . $file, $data) === false) {
-                Folder::delete($path);
-
-                throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_FOLDER');
-            }
-
-            $html = str_replace('[[document-image-' . $index . ']]', $folder . '/' . $file, $html);
-        }
-
-        return [$path, $html];
-    }
-
-    /** Makes a large photo smaller. Gives back the original when that is not possible or not needed. */
-    private function resize(string $data, string $extension, int $width): string
-    {
-        $size = getimagesizefromstring($data);
-
-        if (
-            $width < 1 || $size[0] <= $width || $size[0] * $size[1] > self::MAX_RESIZE_PIXELS
-            || !\in_array($extension, ['jpg', 'png'], true) || !\function_exists('imagecreatefromstring')
-        ) {
-            return $data;
-        }
-
-        $source = @imagecreatefromstring($data);
-        $scaled = $source ? imagescale($source, $width, -1, IMG_BICUBIC) : false;
-
-        if (!$scaled) {
-            return $data;
-        }
-
-        ob_start();
-
-        if ($extension === 'jpg') {
-            imagejpeg($scaled, null, 85);
-        } else {
-            imagesavealpha($scaled, true);
-            imagepng($scaled);
-        }
-
-        $smaller = (string) ob_get_clean();
-
-        return $smaller !== '' && \strlen($smaller) < \strlen($data) ? $smaller : $data;
     }
 }

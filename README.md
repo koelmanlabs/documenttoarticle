@@ -7,6 +7,7 @@ Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenO
 1. Installeer `com_documenttoarticle.zip` via Systeem > Installeren > Extensies.
 2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt of .md) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
+4. Is er iets met de afbeeldingen, dan zie je eerst het scherm Afbeeldingen nakijken.
 
 ## Wat komt mee
 
@@ -15,6 +16,12 @@ Formules uit Word worden tekst op één regel, zoals x=(-b±√(b²-4ac))/2a. De
 Lettertypes, kleuren en kolommen neemt de extensie met opzet niet over: het artikel volgt de opmaak van de site.
 
 Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels worden verkleind. Map en breedte staan onder Opties.
+
+## Afbeeldingen nakijken
+
+Dit scherm toont afbeeldingen die ontbreken, waarvan het bestand weg is, of die van een andere website komen. Bij die laatste kijkt je eigen browser of ze laden; de server bezoekt nooit een adres uit een document.
+
+Kies de bestanden in één keer (ze vinden hun plek op naam) of per afbeelding. Ze komen op de goede plek in het artikel. Overslaan mag: het importscherm houdt een lijst bij van de laatste 20 artikelen waarin nog iets ontbreekt.
 
 ## Markdown
 
@@ -28,11 +35,10 @@ Een .md-bestand bevat zelf meestal geen afbeeldingen, het verwijst ernaar.
 
 ## Wat niet
 
-- Bijgesneden foto's in Word komen in hun geheel mee, ook het deel dat Word verborg.
-
+- Bijgesneden foto's worden ook op de site bijgesneden, maar alleen JPG en PNG. GIF, WebP, foto's boven 40 megapixel en JPG's met een draai-instelling komen in hun geheel mee, dus ook het verborgen deel. Dat geldt ook als GD op de server ontbreekt.
 - Oude .doc-bestanden: sla ze eerst op als .docx of .odt.
 - Documenten met een wachtwoord.
-- Grafieken en SmartArt; de extensie meldt hoeveel er zijn overgeslagen.
+- Grafieken, SmartArt en afbeeldingen die een browser niet kan tonen (zoals EMF). Hun plek is in de tekst gemarkeerd; upload daar een schermafbeelding.
 
 ## Veiligheid
 

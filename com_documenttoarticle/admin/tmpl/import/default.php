@@ -20,3 +20,13 @@ $this->getDocument()->getWebAssetManager()->useScript('keepalive')->useScript('f
 	<input type="hidden" name="task" value="import.import">
 	<?php echo HTMLHelper::_('form.token'); ?>
 </form>
+<?php if ($this->unfinished) : ?>
+	<div class="main-card p-4 mt-3">
+		<h2><?php echo Text::_('COM_DOCUMENTTOARTICLE_UNFINISHED'); ?></h2>
+		<ul class="mb-0">
+			<?php foreach ($this->unfinished as $article) : ?>
+				<li><a href="<?php echo Route::_('index.php?option=com_documenttoarticle&view=repair&id=' . (int) $article->id); ?>"><?php echo $this->escape($article->title); ?></a></li>
+			<?php endforeach; ?>
+		</ul>
+	</div>
+<?php endif; ?>

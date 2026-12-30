@@ -14,9 +14,14 @@ final class HtmlView extends BaseHtmlView
 {
     protected Form $form;
 
+    /** @var object[] Articles in which images are still missing. */
+    protected array $unfinished;
+
     public function display($tpl = null): void
     {
-        $this->form = $this->getModel()->getForm();
+        $this->form       = $this->getModel()->getForm();
+        $this->unfinished = Factory::getApplication()->bootComponent('com_documenttoarticle')->getMVCFactory()
+            ->createModel('Repair', 'Administrator')->getUnfinished();
 
         ToolbarHelper::title(Text::_('COM_DOCUMENTTOARTICLE'), 'file-import');
 

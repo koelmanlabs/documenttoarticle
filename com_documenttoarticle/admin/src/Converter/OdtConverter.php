@@ -12,6 +12,7 @@ final class OdtConverter
     private const FO    = 'urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0';
     private const TABLE = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
     private const SVG   = 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0';
+    private const DRAW  = 'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0';
     private const XLINK = 'http://www.w3.org/1999/xlink';
 
     private const PIXELS_PER_UNIT = ['cm' => 96 / 2.54, 'mm' => 96 / 25.4, 'in' => 96, 'pt' => 96 / 72, 'pc' => 16, 'px' => 1];
@@ -297,25 +298,40 @@ final class OdtConverter
             return;
         }
 
-        $skipped = $this->result->skippedImages;
-        $width   = $this->pixels($drawing->getAttributeNS(self::SVG, 'width'));
-        $height  = $this->pixels($drawing->getAttributeNS(self::SVG, 'height'));
+        $width  = $this->pixels($drawing->getAttributeNS(self::SVG, 'width'));
+        $height = $this->pixels($drawing->getAttributeNS(self::SVG, 'height'));
+        $crop   = $this->styles[$drawing->getAttributeNS(self::DRAW, 'style-name')]['crop'] ?? null;
+        $path   = '';
 
         // A frame can hold the same picture in several formats; use the first that a browser can show.
         foreach ($all as $image) {
-            $path  = preg_replace('#^\./#', '', $image->getAttributeNS(self::XLINK, 'href')) ?? '';
-            $data  = $path === '' || str_contains($path, '://') ? null : $this->package->image($path);
-            $image = $this->result->image($data, $alt, $width, $height);
+            $path   = preg_replace('#^\./#', '', $image->getAttributeNS(self::XLINK, 'href')) ?? '';
+            $inside = $path === '' || !$this->package->has($path) ? null : $this->result->image($this->package->image($path), $alt, $width, $height, $crop);
 
-            if ($image !== '') {
-                $this->result->skippedImages = $skipped;
-                $html                       .= $image;
+            if ($inside !== null) {
+                $html .= $inside;
 
                 return;
             }
         }
 
-        $this->result->skippedImages = $skipped + 1;
+        $html .= $path === '' || $this->package->has($path)
+            ? $this->result->missingImage(basename($path) ?: 'image', $alt)
+            : $this->result->linkedImage($path, $alt);
+    }
+
+    /** @return ?array{inches: bool, left: float, top: float, right: float, bottom: float} */
+    private function crop(?\DOMElement $properties): ?array
+    {
+        if (!preg_match('/^rect\(([^)]+)\)$/', $properties?->getAttributeNS(self::FO, 'clip') ?? '', $match)) {
+            return null;
+        }
+
+        $sides = array_map(fn (string $side): float => max(0, $this->pixels($side) / 96), preg_split('/[\s,]+/', trim($match[1])) ?: []);
+
+        return \count($sides) === 4 && array_sum($sides) > 0
+            ? ['inches' => true, 'top' => $sides[0], 'right' => $sides[1], 'bottom' => $sides[2], 'left' => $sides[3]]
+            : null;
     }
 
     private function pixels(string $length): int
@@ -396,6 +412,7 @@ final class OdtConverter
                         'parent' => $node->getAttributeNS(self::STYLE, 'parent-style-name'),
                         'align'  => $this->child($node, 'paragraph-properties')?->getAttributeNS(self::FO, 'text-align') ?? '',
                         'format' => $this->format($this->child($node, 'text-properties')),
+                        'crop'   => $this->crop($this->child($node, 'graphic-properties')),
                     ];
                 }
             }

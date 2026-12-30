@@ -377,20 +377,11 @@ final class MarkdownConverter
         $alt     = $image->getAttribute('alt');
 
         if (preg_match('#^data:image/(\d+)$#', $address, $match) && isset($this->images[(int) $match[1]])) {
-            return $this->result->image(base64_decode($this->images[(int) $match[1]], true) ?: null, $alt);
+            return $this->result->image(base64_decode($this->images[(int) $match[1]], true) ?: null, $alt)
+                ?? $this->result->missingImage('image-' . ($match[1] + 1), $alt);
         }
 
-        if (str_starts_with($address, '//')) {
-            $address = 'https:' . $address;
-        }
-
-        if (preg_match('#^https?://[^/]#i', $address)) {
-            return $this->result->remoteImage($address, $alt);
-        }
-
-        $path = rawurldecode((string) (parse_url($address, PHP_URL_PATH) ?: $address));
-        $path = mb_check_encoding($path, 'UTF-8') ? str_replace('\\', '/', $path) : '';
-
-        return $this->result->missingImage(basename($path), $alt);
+        // Markdown mostly only says where a picture is.
+        return $this->result->linkedImage($address, $alt);
     }
 }

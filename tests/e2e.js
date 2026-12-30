@@ -84,14 +84,68 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
 
   // Markdown: images on the web stay linked, images on the computer of the writer get a marked place.
   await send(admin, 'md/rijk.md');
+  ok('markdown opens the repair screen', admin.url().includes('view=repair'), admin.url());
+  const repair = admin.url();
+  const rows = () => admin.$$eval('main tbody tr', all => all.map(row => row.innerText));
+  ok('repair screen lists the images', (await rows()).some(row => /plan tuin\.png/.test(row)) && (await rows()).some(row => /example\.org/.test(row)), await rows());
+  await admin.waitForFunction(() => [...document.querySelectorAll('[data-status]')].every(status => status.textContent !== ''));
+  ok('images that do not load are reported', /does not load|laadt niet/.test((await rows()).join()), await rows());
+  await admin.evaluate(() => scrollTo(0, 0));
+  await admin.screenshot({ path: shots + '/repair.png', fullPage: true });
+  await admin.click('main a.btn-secondary');
+  await admin.waitForSelector('#jform_title');
   const markdown = await text(admin);
-  ok('markdown opens the article', admin.url().includes('layout=edit') && await admin.inputValue('#jform_title') === 'Handleiding voor de moestuin', admin.url());
-  ok('markdown content', ['<h2>Stappen</h2>', '<ol start="3">', '<pre><code>', 'href="https://example.org/?a=1&amp;b=2"', '<img src="https://example.org/foto.jpg" alt="Foto"', '<span data-document-image="plan tuin.png">'].every(part => markdown.includes(part)), markdown);
+  ok('markdown opens the article', await admin.inputValue('#jform_title') === 'Handleiding voor de moestuin', admin.url());
+  ok('markdown content', ['<h2>Stappen</h2>', '<ol start="3">', '<pre><code>', 'href="https://example.org/?a=1&amp;b=2"', '<img src="https://example.org/foto.jpg" alt="Foto"', 'data-document-image="', 'plan tuin.png'].every(part => markdown.includes(part)), markdown);
   ok('markdown has nothing dangerous', !/<script|javascript:|onclick|<img[^>]*onerror|\[\[document/i.test(markdown), markdown);
-  ok('markdown messages', /plan tuin\.png/.test(await message(admin)) && /example\.org/.test(await message(admin)), await message(admin));
+
+  // Repair: files find their place by name, or are chosen for one image.
+  const png = (await admin.evaluate(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 20; c.getContext('2d').fillRect(0, 0, 40, 20); return c.toDataURL('image/png').split(',')[1]; }));
+  const file = (name, buffer = Buffer.from(png, 'base64')) => ({ name, mimeType: 'image/png', buffer });
+  const place = async () => { await admin.click('main button[type=submit]'); await admin.waitForLoadState('load'); };
+  const total = (await admin.goto(repair), await rows()).length;
+  await admin.setInputFiles('#files', [file('PLAN tuin.png'), file('onbekend<b>.png')]);
+  await place();
+  ok('image placed by name', (await rows()).length === total - 1 && !/plan tuin/.test((await rows()).join()), await rows());
+  ok('unknown name reported', /onbekend/.test(await message(admin)) && !(await admin.$('#system-message-container b')), await message(admin));
+  await admin.locator('main tbody tr', { hasText: 'example.org' }).first().locator('input').setInputFiles(file('x.png', Buffer.from('<?php echo 1;')));
+  await place();
+  ok('other file refused', /not placed|niet geplaatst/.test(await message(admin)) && (await rows()).length === total - 1, await message(admin));
+  await admin.locator('main tbody tr', { hasText: 'example.org' }).first().locator('input').setInputFiles(file('anders.png'));
+  await place();
+  ok('remote image replaced', (await rows()).length === total - 2, await rows());
+  await place();
+  ok('nothing chosen', /not chosen an image|nog geen afbeelding/.test(await message(admin)), await message(admin));
+  await open(admin);
+  ok('import screen shows unfinished articles', await admin.locator('main a', { hasText: 'Handleiding voor de moestuin' }).count() === 1);
+  await admin.goto(base + '/administrator/index.php?option=com_content&task=article.edit&id=' + repair.match(/id=(\d+)/)[1]);
+  await admin.waitForSelector('#jform_title');
+  const repaired = await text(admin);
+  const placed = [...repaired.matchAll(/<img src="(images\/documents\/[^"#]+)[^>]*alt="([^"]*)"/g)];
+  ok('repaired text', placed.length >= 2 && placed.some(m => m[2] === 'Foto') && ['<h2>Stappen</h2>', '<ol start="3">', '<pre><code>'].every(part => repaired.includes(part)), repaired);
+  for (const m of placed) ok('  ' + m[1], (await admin.request.get(base + '/' + m[1])).ok());
   await admin.waitForTimeout(1500);
   await admin.screenshot({ path: shots + '/markdown.png' });
+  const forged = await admin.request.post(repair, { form: { task: 'repair.save', id: repair.match(/id=(\d+)/)[1] } });
+  ok('repair needs a token', !/not chosen an image|nog geen afbeelding/.test(await forged.text()));
+
+  // The four quarters of the picture are red, green, blue and white; only green may be left.
+  for (const file of ['crop/crop.docx', 'crop/crop.odt']) {
+    await send(admin, file);
+    const source = (await text(admin)).match(/src="([^"#]+)/)[1];
+    const size = await admin.evaluate(async address => {
+      const image = new Image(); image.src = address; await image.decode();
+      const c = document.createElement('canvas'); c.width = image.width; c.height = image.height;
+      const context = c.getContext('2d'); context.drawImage(image, 0, 0);
+      return [image.width, image.height, ...context.getImageData(1, 1, 1, 1).data, ...context.getImageData(c.width - 2, c.height - 2, 1, 1).data].join();
+    }, base + '/' + source);
+    ok(file + ' is cut', size === '100,50,0,255,0,255,0,255,0,255', size);
+  }
+
   await send(admin, { name: 'latin.md', mimeType: 'text/plain', buffer: Buffer.from('# Caf\xe9\n\nVoil\xe0 <img src="<b>x</b>">', 'latin1') });
+  ok('strange name of an image is only text', !(await admin.$('main tbody th b')), admin.url());
+  await admin.click('main a.btn-secondary');
+  await admin.waitForSelector('#jform_title');
   ok('other encoding', await admin.inputValue('#jform_title') === 'Café' && (await text(admin)).includes('Voilà'), await text(admin));
   await send(admin, { name: 'photo.md', mimeType: 'text/plain', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 0]) });
   ok('other file with the name .md refused', /not a text document|geen tekstdocument/.test(await message(admin)), await message(admin));

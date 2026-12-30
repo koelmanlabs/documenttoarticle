@@ -27,7 +27,7 @@ final class Result
 
     public bool $hasMacros = false;
 
-    /** @var string[] Names of images that the document only refers to. */
+    /** @var string[] Names of images that are not in the article. */
     public array $missingImages = [];
 
     /** @var string[] The other websites that images come from. */
@@ -35,9 +35,6 @@ final class Result
 
     /** @var array<int, array{data: string, extension: string}> */
     public array $images = [];
-
-    /** Number of images in a format that browsers cannot show, or that are not in the file. */
-    public int $skippedImages = 0;
 
     /** @var array<int, array<string, mixed>> */
     private array $blocks = [];
@@ -175,46 +172,75 @@ final class Result
         return '<sup>' . \count($this->notes) . '</sup>';
     }
 
-    public function image(?string $data, string $alt, int $width = 0, int $height = 0): string
+    /** The extension of an image that browsers can show, or null when it is something else. */
+    public static function imageType(string $data): ?string
     {
-        $size = $data === null || $data === '' ? false : @getimagesizefromstring($data);
+        $size = $data === '' ? false : @getimagesizefromstring($data);
 
-        if ($size === false || !isset(self::IMAGE_TYPES[$size[2]]) || $size[0] < 1 || $size[1] < 1) {
-            $this->skippedImages++;
+        return $size && $size[0] > 0 && $size[1] > 0 ? self::IMAGE_TYPES[$size[2]] ?? null : null;
+    }
 
-            return '';
+    /**
+     * @param ?array{inches: bool, left: float, top: float, right: float, bottom: float} $crop What the document hides.
+     *
+     * @return ?string Null when browsers cannot show the image, or when it is not there.
+     */
+    public function image(?string $data, string $alt, int $width = 0, int $height = 0, ?array $crop = null): ?string
+    {
+        $extension = self::imageType((string) $data);
+
+        if ($extension === null) {
+            return null;
         }
 
-        $hash = hash('sha256', $data);
+        $hash = hash('sha256', $data . json_encode($crop));
 
         if (!isset($this->known[$hash])) {
-            $this->images[]     = ['data' => $data, 'extension' => self::IMAGE_TYPES[$size[2]]];
+            $this->images[]     = ['data' => $data, 'extension' => $extension, 'crop' => $crop];
             $this->known[$hash] = array_key_last($this->images);
         }
 
         if ($width < 1 || $height < 1) {
-            [$width, $height] = $size;
+            [$width, $height] = getimagesizefromstring($data);
         }
 
         return '<img src="[[document-image-' . $this->known[$hash] . ']]" alt="' . self::escape(trim($alt)) . '"'
             . ' width="' . $width . '" height="' . $height . '" loading="lazy">';
     }
 
+    /** An image that the document only refers to. */
+    public function linkedImage(string $address, string $alt): string
+    {
+        if (str_starts_with($address, '//')) {
+            $address = 'https:' . $address;
+        }
+
+        if (preg_match('#^https?://[^/]#i', $address)) {
+            return $this->remoteImage($address, $alt);
+        }
+
+        $path = rawurldecode((string) (parse_url($address, PHP_URL_PATH) ?: $address));
+        $path = mb_check_encoding($path, 'UTF-8') ? str_replace('\\', '/', $path) : '';
+
+        // The folders on somebody's computer are nobody's business, but those next to the document tell images apart.
+        return $this->missingImage(preg_match('#^(/|[a-z]:)#i', $path) || str_contains($address, ':') ? basename($path) : $path, $alt);
+    }
+
     /** An image on another website stays there. The server does not fetch it, because the address can be anything. */
-    public function remoteImage(string $address, string $alt): string
+    private function remoteImage(string $address, string $alt): string
     {
         $this->imageHosts[] = (string) parse_url($address, PHP_URL_HOST) ?: $address;
 
         return '<img src="' . self::escape($address) . '" alt="' . self::escape(trim($alt)) . '" loading="lazy">';
     }
 
-    /** Marks the place of an image that is only on the computer of the writer, so that somebody can put it there. */
+    /** Marks the place of an image that is not in the document or that a website cannot show, so that somebody can put it there. */
     public function missingImage(string $name, string $alt): string
     {
-        $name                  = mb_substr($name, 0, 100) ?: '?';
+        $name                  = mb_substr($name, -100) ?: '?';
         $this->missingImages[] = $name;
 
-        return '<span data-document-image="' . self::escape($name) . '">[' . self::text(trim($alt . ' (' . $name . ')')) . ']</span>';
+        return '<span data-document-image="' . self::escape($name) . '">[' . self::text(trim($alt . ' (' . basename($name) . ')')) . ']</span>';
     }
 
     /** Takes the blocks of another result as the content of a table cell. */

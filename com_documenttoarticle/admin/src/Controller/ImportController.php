@@ -40,34 +40,35 @@ final class ImportController extends BaseController
         }
 
         $this->app->setUserState('com_documenttoarticle.import.title', '');
-        $user = $this->app->getIdentity();
+        $user    = $this->app->getIdentity();
+        $edit    = $user->authorise('core.edit', 'com_content.article.' . $id) || $user->authorise('core.edit.own', 'com_content.article.' . $id);
+        $missing = $model->getMissingImages();
+        $hosts   = $model->getImageHosts();
+        $repair  = $edit && ($missing || $hosts);
 
-        if ($user->authorise('core.edit', 'com_content.article.' . $id) || $user->authorise('core.edit.own', 'com_content.article.' . $id)) {
-            $url = 'index.php?option=com_content&task=article.edit&id=' . $id;
+        if ($repair) {
+            $url = 'index.php?option=com_documenttoarticle&view=repair&id=' . $id;
         } else {
-            $url = 'index.php?option=com_content&view=articles';
+            $url = $edit ? 'index.php?option=com_content&task=article.edit&id=' . $id : 'index.php?option=com_content&view=articles';
         }
 
-        $this->setRedirect(Route::_($url, false), Text::_('COM_DOCUMENTTOARTICLE_IMPORTED'), 'message');
+        $this->setRedirect(Route::_($url, false), Text::_('COM_DOCUMENTTOARTICLE_IMPORTED' . ($repair ? '_CHECK' : '')), 'message');
 
         if ($model->hasMacros()) {
             $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_MACROS_SKIPPED'), 'warning');
         }
 
-        if ($missing = $model->getMissingImages()) {
+        // The screen to repair images tells this for each image.
+        if ($missing && !$repair) {
             $this->app->enqueueMessage(Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_MISSING', \count($missing), self::names($missing)), 'warning');
         }
 
-        if ($hosts = $model->getImageHosts()) {
+        if ($hosts && !$repair) {
             $this->app->enqueueMessage(Text::sprintf('COM_DOCUMENTTOARTICLE_IMAGES_ELSEWHERE', self::names($hosts)), 'warning');
         }
 
         if ($model->hasTags()) {
             $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_TAGS_FOUND'), 'warning');
-        }
-
-        if ($skipped = $model->getSkippedImages()) {
-            $this->app->enqueueMessage(Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_SKIPPED', $skipped), 'warning');
         }
     }
 
