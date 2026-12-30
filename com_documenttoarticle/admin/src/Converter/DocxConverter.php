@@ -1,0 +1,689 @@
+<?php
+
+namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Converter;
+
+\defined('_JEXEC') or die;
+
+/** Reads documents of Microsoft Word 2007 and later. */
+final class DocxConverter
+{
+    private const EMU_PER_PIXEL = 9525;
+
+    private Result $result;
+
+    /** @var array<string, array{target: string, external: bool}> */
+    private array $relations = [];
+
+    /** @var array<string, array<string, mixed>> */
+    private array $styles = [];
+
+    private string $defaultStyle = '';
+
+    /** @var array<string, array{parent: string, restarts: array<int, bool>, levels: array<int, array{format: string, start: int}>}> */
+    private array $numbering = [];
+
+    private string $dropCap = '';
+
+    /** @var array<string, \DOMElement> */
+    private array $notes = [];
+
+    /** @var array<int, array{instruction: string, start: ?int}> */
+    private array $fields = [];
+
+    /** @var \DOMElement[] */
+    private array $textBoxes = [];
+
+    private string $folder;
+
+    public function __construct(private Package $package, private string $main)
+    {
+        $this->folder = \dirname($main) === '.' ? '' : \dirname($main) . '/';
+    }
+
+    public function convert(): Result
+    {
+        $this->result = new Result();
+        $document     = $this->package->xml($this->main);
+        $body         = $document ? $this->child($document->documentElement, 'body') : null;
+
+        if ($body === null) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_DAMAGED');
+        }
+
+        $this->readRelations();
+        $this->readStyles();
+        $this->readNumbering();
+        $this->readNotes('footnotes', 'footnote');
+        $this->readNotes('endnotes', 'endnote');
+        $this->blocks($body);
+
+        return $this->result;
+    }
+
+    private function blocks(\DOMElement $parent): void
+    {
+        foreach ($this->children($parent) as $node) {
+            switch ($node->localName) {
+                case 'p':
+                    $this->paragraph($node);
+                    break;
+
+                case 'tbl':
+                    $this->table($node);
+                    break;
+
+                case 'sdt':
+                    $gallery = $this->find($node, ['sdtPr', 'docPartObj', 'docPartGallery']);
+
+                    if ($gallery && $this->value($gallery) === 'Table of Contents') {
+                        break;
+                    }
+
+                    if ($content = $this->child($node, 'sdtContent')) {
+                        $this->blocks($content);
+                    }
+                    break;
+
+                case 'ins':
+                case 'moveTo':
+                case 'customXml':
+                case 'smartTag':
+                    $this->blocks($node);
+                    break;
+            }
+        }
+    }
+
+    private function paragraph(\DOMElement $node): void
+    {
+        $properties = $this->child($node, 'pPr');
+        $styleId    = $this->value($this->child($properties, 'pStyle')) ?: $this->defaultStyle;
+        $style      = $this->style($styleId);
+
+        if ($style['toc']) {
+            return;
+        }
+
+        $this->fields = [];
+        $outerBoxes   = $this->textBoxes;
+        $this->textBoxes = [];
+        $html         = '';
+        $this->inline($node, $html, $style['format']);
+        $boxes           = $this->textBoxes;
+        $this->textBoxes = $outerBoxes;
+
+        $outline = $this->child($properties, 'outlineLvl');
+        $level   = $outline ? (int) $this->value($outline) + 1 : $style['level'];
+        $number  = $this->child($properties, 'numPr');
+        $list    = $style['list'];
+
+        if ($number) {
+            $list = [
+                $this->value($this->child($number, 'numId')) ?: ($list[0] ?? ''),
+                $this->child($number, 'ilvl') ? (int) $this->value($this->child($number, 'ilvl')) : ($list[1] ?? 0),
+            ];
+        }
+
+        $numbering = $list ? ($this->numbering[$list[0]]['levels'][$list[1]] ?? null) : null;
+        $format    = $numbering['format'] ?? '';
+        $frame     = $this->child($properties, 'framePr');
+
+        // A large first letter is a paragraph of its own in Word.
+        if ($frame && \in_array($this->attribute($frame, 'dropCap'), ['drop', 'margin'], true)) {
+            $this->dropCap = strip_tags($html);
+
+            return;
+        }
+
+        $html          = $this->dropCap . $html;
+        $this->dropCap = '';
+
+        if ($level !== null && $level <= 6) {
+            $this->result->heading($level, $html);
+        } elseif ($format !== '' && $format !== 'none') {
+            $parent = $this->numbering[$list[0]]['parent'];
+
+            // Lists with the same parent are numbered on. One that starts again does so only the first time.
+            if (isset($this->numbering[$list[0]]['restarts'][$list[1]])) {
+                unset($this->numbering[$list[0]]['restarts'][$list[1]]);
+                $this->result->restartList($parent, $list[1]);
+            }
+
+            $this->result->listItem($list[1], $format !== 'bullet', $html, $parent, $numbering['start']);
+        } else {
+            $align = $this->value($this->child($properties, 'jc')) ?: $style['align'];
+            $this->result->paragraph($html, $align === 'end' ? 'right' : $align, $style['quote']);
+        }
+
+        foreach ($boxes as $box) {
+            $this->blocks($box);
+        }
+    }
+
+    /** @param array<string, bool> $format */
+    private function inline(\DOMElement $parent, string &$html, array $format): void
+    {
+        foreach ($this->children($parent) as $node) {
+            switch ($node->localName) {
+                case 'r':
+                    $this->run($node, $html, $format);
+                    break;
+
+                case 'hyperlink':
+                    $inner = '';
+                    $this->inline($node, $inner, $format);
+                    $target = $this->relations[$this->attribute($node, 'id')] ?? null;
+                    $html  .= $target && $target['external'] ? Result::link($target['target'], $this->plainLink($inner)) : $inner;
+                    break;
+
+                case 'fldSimple':
+                    $inner = '';
+                    $this->inline($node, $inner, $format);
+                    $html .= $this->fieldLink($this->attribute($node, 'instr'), $inner);
+                    break;
+
+                case 'sdt':
+                    if ($content = $this->child($node, 'sdtContent')) {
+                        $this->inline($content, $html, $format);
+                    }
+                    break;
+
+                case 'ins':
+                case 'moveTo':
+                case 'smartTag':
+                case 'customXml':
+                case 'dir':
+                case 'bdo':
+                    $this->inline($node, $html, $format);
+                    break;
+            }
+        }
+    }
+
+    /** @param array<string, bool> $format */
+    private function run(\DOMElement $run, string &$html, array $format): void
+    {
+        $properties = $this->child($run, 'rPr');
+
+        if ($properties) {
+            $styleId = $this->value($this->child($properties, 'rStyle'));
+            $format  = array_merge($format, $styleId ? $this->style($styleId)['format'] : [], $this->format($properties));
+        }
+
+        if (!empty($format['hidden'])) {
+            return;
+        }
+
+        $this->runContent($run, $html, $format);
+    }
+
+    /** @param array<string, bool> $format */
+    private function runContent(\DOMElement $run, string &$html, array $format): void
+    {
+        foreach ($this->children($run) as $node) {
+            $field = array_key_last($this->fields);
+
+            // The code of a field is not text; only its result is.
+            $inCode = $field !== null && $this->fields[$field]['start'] === null;
+
+            switch ($node->localName) {
+                case 'fldChar':
+                    $this->fieldCharacter($this->attribute($node, 'fldCharType'), $html);
+                    break;
+
+                case 'instrText':
+                    if ($field !== null) {
+                        $this->fields[$field]['instruction'] .= $node->textContent;
+                    }
+                    break;
+
+                case 't':
+                    if (!$inCode) {
+                        $html .= Result::format(Result::text($node->textContent), $format);
+                    }
+                    break;
+
+                case 'tab':
+                    $html .= ' ';
+                    break;
+
+                case 'noBreakHyphen':
+                    $html .= '‑';
+                    break;
+
+                case 'br':
+                case 'cr':
+                    if (!\in_array($this->attribute($node, 'type'), ['page', 'column'], true)) {
+                        $html .= '<br>';
+                    }
+                    break;
+
+                case 'footnoteReference':
+                case 'endnoteReference':
+                    $this->noteReference($node, $html);
+                    break;
+
+                case 'drawing':
+                case 'pict':
+                case 'object':
+                    $this->drawing($node, $html);
+                    break;
+
+                case 'AlternateContent':
+                    // Both branches show the same thing, so take one.
+                    $branch = $this->child($node, 'Choice') ?? $this->child($node, 'Fallback');
+
+                    if ($branch) {
+                        $this->runContent($branch, $html, $format);
+                    }
+                    break;
+            }
+        }
+    }
+
+    private function fieldCharacter(string $type, string &$html): void
+    {
+        if ($type === 'begin') {
+            $this->fields[] = ['instruction' => '', 'start' => null];
+
+            return;
+        }
+
+        $field = array_key_last($this->fields);
+
+        if ($field === null) {
+            return;
+        }
+
+        if ($type === 'separate') {
+            $this->fields[$field]['start'] = \strlen($html);
+        } elseif ($type === 'end') {
+            ['instruction' => $instruction, 'start' => $start] = array_pop($this->fields);
+
+            if ($start !== null && $start <= \strlen($html)) {
+                $html = substr($html, 0, $start) . $this->fieldLink($instruction, substr($html, $start));
+            }
+        }
+    }
+
+    private function fieldLink(string $instruction, string $html): string
+    {
+        if (preg_match('/^\s*HYPERLINK\s+"([^"]+)"/i', $instruction, $match)) {
+            return Result::link($match[1], $this->plainLink($html));
+        }
+
+        return $html;
+    }
+
+    /** Word underlines links itself; the template of the site does that here. */
+    private function plainLink(string $html): string
+    {
+        return preg_replace('#</?u>#', '', $html) ?? $html;
+    }
+
+    private function noteReference(\DOMElement $node, string &$html): void
+    {
+        $key = $node->localName . $this->attribute($node, 'id');
+
+        if (!isset($this->notes[$key])) {
+            return;
+        }
+
+        $note = $this->notes[$key];
+        unset($this->notes[$key]);
+        $parts  = [];
+        $fields = $this->fields;
+
+        foreach ($this->children($note) as $paragraph) {
+            if ($paragraph->localName === 'p') {
+                $this->fields = [];
+                $text         = '';
+                $this->inline($paragraph, $text, []);
+                $parts[] = $text;
+            }
+        }
+
+        $this->fields = $fields;
+        $html        .= $this->result->note(implode('<br>', $parts));
+    }
+
+    private function drawing(\DOMElement $drawing, string &$html): void
+    {
+        foreach ($drawing->getElementsByTagNameNS('*', 'txbxContent') as $box) {
+            $this->textBoxes[] = $box;
+        }
+
+        $width = $height = 0;
+        $alt   = '';
+
+        foreach ($drawing->getElementsByTagNameNS('*', 'extent') as $extent) {
+            $width  = (int) round((int) $extent->getAttribute('cx') / self::EMU_PER_PIXEL);
+            $height = (int) round((int) $extent->getAttribute('cy') / self::EMU_PER_PIXEL);
+            break;
+        }
+
+        foreach ($drawing->getElementsByTagNameNS('*', 'docPr') as $description) {
+            $alt = $description->getAttribute('descr');
+            break;
+        }
+
+        // Diagrams and charts are not pictures, and only Word can draw them.
+        foreach (['chart', 'relIds'] as $name) {
+            $this->result->skippedImages += $drawing->getElementsByTagNameNS('*', $name)->length;
+        }
+
+        $images = [];
+
+        foreach (['blip', 'imagedata'] as $name) {
+            foreach ($drawing->getElementsByTagNameNS('*', $name) as $image) {
+                // Pictures inside a text box come along with that text box.
+                if (!$this->insideTextBox($image, $drawing)) {
+                    $images[] = $image;
+                }
+            }
+        }
+
+        foreach ($images as $image) {
+            $relation = $this->relations[$this->attribute($image, 'embed') ?: $this->attribute($image, 'id')] ?? null;
+            $data     = $relation && !$relation['external'] ? $this->package->image($relation['target']) : null;
+
+            // The size belongs to the whole drawing, so it only fits when there is one picture.
+            $single = \count($images) === 1;
+            $html  .= $this->result->image($data, $alt ?: $image->getAttribute('o:title'), $single ? $width : 0, $single ? $height : 0);
+        }
+    }
+
+    private function insideTextBox(\DOMNode $node, \DOMElement $until): bool
+    {
+        for ($parent = $node->parentNode; $parent && $parent !== $until; $parent = $parent->parentNode) {
+            if ($parent->localName === 'txbxContent') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function table(\DOMElement $table): void
+    {
+        $rows = [];
+        $open = [];
+
+        foreach ($this->unwrap($table, 'tr') as $row) {
+            $header = $this->child($this->child($row, 'trPr'), 'tblHeader') !== null;
+            $column = (int) $this->value($this->child($this->child($row, 'trPr'), 'gridBefore'));
+            $cells  = [];
+
+            foreach ($this->unwrap($row, 'tc') as $cell) {
+                $properties = $this->child($cell, 'tcPr');
+                $span       = max(1, (int) $this->value($this->child($properties, 'gridSpan')));
+                $merge      = $this->child($properties, 'vMerge');
+
+                if ($merge && $this->value($merge) !== 'restart' && isset($open[$column])) {
+                    [$openRow, $openCell] = $open[$column];
+
+                    if ($openRow === \count($rows)) {
+                        $cells[$openCell]['rowspan']++;
+                    } else {
+                        $rows[$openRow][$openCell]['rowspan']++;
+                    }
+
+                    $column += $span;
+                    continue;
+                }
+
+                unset($open[$column]);
+
+                if ($merge) {
+                    $open[$column] = [\count($rows), \count($cells)];
+                }
+
+                $cells[] = [
+                    'html'    => $this->result->cell(fn () => $this->blocks($cell)),
+                    'header'  => $header,
+                    'colspan' => $span,
+                    'rowspan' => 1,
+                ];
+                $column += $span;
+            }
+
+            $rows[] = $cells;
+        }
+
+        $this->result->table($rows);
+    }
+
+    /** @return \DOMElement[] The rows or cells, also those inside a content control. */
+    private function unwrap(\DOMElement $parent, string $name): array
+    {
+        $found = [];
+
+        foreach ($this->children($parent) as $node) {
+            if ($node->localName === $name) {
+                $found[] = $node;
+            } elseif (\in_array($node->localName, ['sdt', 'sdtContent', 'customXml', 'ins'], true)) {
+                array_push($found, ...$this->unwrap($node, $name));
+            }
+        }
+
+        return $found;
+    }
+
+    private function readRelations(): void
+    {
+        $document = $this->package->xml($this->folder . '_rels/' . basename($this->main) . '.rels');
+
+        foreach ($document ? $this->children($document->documentElement) : [] as $node) {
+            $target   = $node->getAttribute('Target');
+            $external = $node->getAttribute('TargetMode') === 'External';
+
+            if (!$external) {
+                $target = str_starts_with($target, '/') ? substr($target, 1) : $this->normalise($this->folder . $target);
+            }
+
+            $this->relations[$node->getAttribute('Id')] = ['target' => $target, 'external' => $external];
+        }
+    }
+
+    private function normalise(string $path): string
+    {
+        $parts = [];
+
+        foreach (explode('/', $path) as $part) {
+            if ($part === '..') {
+                array_pop($parts);
+            } elseif ($part !== '.' && $part !== '') {
+                $parts[] = $part;
+            }
+        }
+
+        return implode('/', $parts);
+    }
+
+    private function readStyles(): void
+    {
+        $document = $this->package->xml($this->folder . 'styles.xml');
+
+        foreach ($document ? $this->children($document->documentElement) : [] as $node) {
+            if ($node->localName !== 'style') {
+                continue;
+            }
+
+            $id         = $this->attribute($node, 'styleId');
+            $name       = strtolower($this->value($this->child($node, 'name')));
+            $paragraph  = $this->child($node, 'pPr');
+            $properties = $this->child($node, 'rPr');
+            $outline    = $this->child($paragraph, 'outlineLvl');
+            $number     = $this->child($paragraph, 'numPr');
+            $level      = $outline ? (int) $this->value($outline) + 1 : null;
+
+            // Word keeps the English names of its own styles, whatever its language is.
+            if (preg_match('/^heading ([1-9])$/', $name, $match)) {
+                $level = (int) $match[1];
+            } elseif ($name === 'title') {
+                $level = 0;
+            }
+
+            $this->styles[$id] = [
+                'parent' => $this->value($this->child($node, 'basedOn')),
+                'level'  => $level,
+                'toc'    => preg_match('/^(toc [1-9]|toc heading)$/', $name) === 1,
+                'quote'  => \in_array($name, ['quote', 'intense quote', 'block text'], true),
+                'align'  => $this->value($this->child($paragraph, 'jc')),
+                'format' => $properties ? $this->format($properties) : [],
+                'list'   => $number ? [
+                    $this->value($this->child($number, 'numId')),
+                    (int) $this->value($this->child($number, 'ilvl')),
+                ] : null,
+            ];
+
+            if ($this->attribute($node, 'type') === 'paragraph' && \in_array($this->attribute($node, 'default'), ['1', 'true'], true)) {
+                $this->defaultStyle = $id;
+            }
+        }
+    }
+
+    /** @return array{level: ?int, toc: bool, quote: bool, align: string, format: array<string, bool>, list: ?array{0: string, 1: int}} */
+    private function style(string $id): array
+    {
+        $result = ['level' => null, 'toc' => false, 'quote' => false, 'align' => '', 'format' => [], 'list' => null];
+        $seen   = [];
+
+        while (isset($this->styles[$id]) && !isset($seen[$id])) {
+            $seen[$id]        = true;
+            $style            = $this->styles[$id];
+            $result['level'] ??= $style['level'];
+            $result['list']  ??= $style['list'];
+            $result['toc']     = $result['toc'] || $style['toc'];
+            $result['quote']   = $result['quote'] || $style['quote'];
+            $result['align']   = $result['align'] ?: $style['align'];
+            $result['format'] += $style['format'];
+            $id                = $style['parent'];
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, bool> */
+    private function format(\DOMElement $properties): array
+    {
+        $format = [];
+
+        foreach (['b' => 'bold', 'i' => 'italic', 'strike' => 'strike', 'dstrike' => 'strike', 'vanish' => 'hidden'] as $tag => $key) {
+            if ($node = $this->child($properties, $tag)) {
+                $format[$key] = !\in_array($this->value($node), ['0', 'false', 'off'], true);
+            }
+        }
+
+        if ($node = $this->child($properties, 'u')) {
+            $format['underline'] = $this->value($node) !== 'none';
+        }
+
+        if ($node = $this->child($properties, 'vertAlign')) {
+            $format['sup'] = $this->value($node) === 'superscript';
+            $format['sub'] = $this->value($node) === 'subscript';
+        }
+
+        return $format;
+    }
+
+    private function readNumbering(): void
+    {
+        $document = $this->package->xml($this->folder . 'numbering.xml');
+        $abstract = [];
+
+        foreach ($document ? $this->children($document->documentElement) : [] as $node) {
+            if ($node->localName === 'abstractNum') {
+                foreach ($this->children($node) as $level) {
+                    if ($level->localName === 'lvl') {
+                        $start = $this->child($level, 'start');
+
+                        $abstract[$this->attribute($node, 'abstractNumId')][(int) $this->attribute($level, 'ilvl')] = [
+                            'format' => $this->value($this->child($level, 'numFmt')) ?: 'decimal',
+                            'start'  => $start ? (int) $this->value($start) : 1,
+                        ];
+                    }
+                }
+            } elseif ($node->localName === 'num') {
+                $id       = $this->attribute($node, 'numId');
+                $parent   = $this->value($this->child($node, 'abstractNumId'));
+                $levels   = $abstract[$parent] ?? [];
+                $restarts = [];
+
+                foreach ($this->children($node) as $override) {
+                    $start = $this->child($override, 'startOverride');
+
+                    if ($start) {
+                        $level            = (int) $this->attribute($override, 'ilvl');
+                        $restarts[$level] = true;
+
+                        if (isset($levels[$level])) {
+                            $levels[$level]['start'] = (int) $this->value($start);
+                        }
+                    }
+                }
+
+                $this->numbering[$id] = ['parent' => 'list' . $parent, 'restarts' => $restarts, 'levels' => $levels];
+            }
+        }
+    }
+
+    private function readNotes(string $file, string $element): void
+    {
+        $document = $this->package->xml($this->folder . $file . '.xml');
+
+        foreach ($document ? $this->children($document->documentElement) : [] as $node) {
+            if ($node->localName === $element && \in_array($this->attribute($node, 'type'), ['', 'normal'], true)) {
+                $this->notes[$element . 'Reference' . $this->attribute($node, 'id')] = $node;
+            }
+        }
+    }
+
+    /** @return \DOMElement[] */
+    private function children(\DOMElement $parent): array
+    {
+        return array_filter(iterator_to_array($parent->childNodes), static fn ($node) => $node instanceof \DOMElement);
+    }
+
+    private function child(?\DOMElement $parent, string $name): ?\DOMElement
+    {
+        for ($node = $parent?->firstChild; $node; $node = $node->nextSibling) {
+            if ($node instanceof \DOMElement && $node->localName === $name) {
+                return $node;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param string[] $path */
+    private function find(\DOMElement $node, array $path): ?\DOMElement
+    {
+        foreach ($path as $name) {
+            $node = $this->child($node, $name);
+
+            if ($node === null) {
+                return null;
+            }
+        }
+
+        return $node;
+    }
+
+    private function value(?\DOMElement $node): string
+    {
+        return $node ? $this->attribute($node, 'val') : '';
+    }
+
+    /** Word uses two sets of namespaces, so look at the name only. */
+    private function attribute(\DOMElement $node, string $name): string
+    {
+        foreach ($node->attributes as $attribute) {
+            if ($attribute->localName === $name) {
+                return $attribute->value;
+            }
+        }
+
+        return '';
+    }
+}

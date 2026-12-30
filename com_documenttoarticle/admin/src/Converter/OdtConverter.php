@@ -1,0 +1,479 @@
+<?php
+
+namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Converter;
+
+\defined('_JEXEC') or die;
+
+/** Reads text documents of LibreOffice and OpenOffice. */
+final class OdtConverter
+{
+    private const TEXT  = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
+    private const STYLE = 'urn:oasis:names:tc:opendocument:xmlns:style:1.0';
+    private const FO    = 'urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0';
+    private const TABLE = 'urn:oasis:names:tc:opendocument:xmlns:table:1.0';
+    private const SVG   = 'urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0';
+    private const XLINK = 'http://www.w3.org/1999/xlink';
+
+    private const PIXELS_PER_UNIT = ['cm' => 96 / 2.54, 'mm' => 96 / 25.4, 'in' => 96, 'pt' => 96 / 72, 'pc' => 16, 'px' => 1];
+
+    private Result $result;
+
+    /** @var array<string, array<string, mixed>> */
+    private array $styles = [];
+
+    /** @var array<string, array<int, array{ordered: bool, start: int}>> */
+    private array $lists = [];
+
+    private int $listCount = 0;
+
+    /** @var array<string, string> */
+    private array $listNames = [];
+
+    /** @var \DOMElement[] */
+    private array $textBoxes = [];
+
+    public function __construct(private Package $package)
+    {
+    }
+
+    public function convert(): Result
+    {
+        $this->result = new Result();
+        $manifest     = $this->package->text('META-INF/manifest.xml');
+
+        if ($manifest !== null && str_contains($manifest, 'encryption-data')) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_PASSWORD');
+        }
+
+        $document = $this->package->xml('content.xml');
+        $body     = $document ? $this->child($this->child($document->documentElement, 'body'), 'text') : null;
+
+        if ($body === null) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_DAMAGED');
+        }
+
+        $this->readStyles($this->package->xml('styles.xml'));
+        $this->readStyles($document);
+        $this->blocks($body);
+
+        return $this->result;
+    }
+
+    private function blocks(\DOMElement $parent): void
+    {
+        foreach ($this->children($parent) as $node) {
+            switch ($node->localName) {
+                case 'h':
+                    $this->heading($node);
+                    break;
+
+                case 'p':
+                    $this->paragraph($node);
+                    break;
+
+                case 'list':
+                    $this->list($node, 0, '', $this->listName($node));
+                    break;
+
+                case 'table':
+                    $this->table($node);
+                    break;
+
+                case 'section':
+                    $this->blocks($node);
+                    break;
+
+                case 'frame':
+                case 'g':
+                    // Pictures that are anchored to a page instead of to a paragraph.
+                    [$html, $boxes] = $this->capture(fn (string &$html) => $this->drawing($node, $html));
+                    $this->result->paragraph($html);
+                    $this->boxes($boxes);
+                    break;
+            }
+        }
+    }
+
+    private function heading(\DOMElement $node): void
+    {
+        $style          = $this->style($node->getAttributeNS(self::TEXT, 'style-name'));
+        [$html, $boxes] = $this->capture(fn (string &$html) => $this->inline($node, $html, $style['format']));
+        $level          = (int) $node->getAttributeNS(self::TEXT, 'outline-level') ?: 1;
+        $this->result->heading($style['title'] ? 0 : $level, $html);
+        $this->boxes($boxes);
+    }
+
+    private function paragraph(\DOMElement $node): void
+    {
+        $style          = $this->style($node->getAttributeNS(self::TEXT, 'style-name'));
+        [$html, $boxes] = $this->capture(fn (string &$html) => $this->inline($node, $html, $style['format']));
+
+        if ($style['title']) {
+            $this->result->heading(0, $html);
+        } else {
+            $this->result->paragraph($html, $style['align'], $style['quote']);
+        }
+
+        $this->boxes($boxes);
+    }
+
+    private function listName(\DOMElement $list): string
+    {
+        $continues = $list->getAttributeNS(self::TEXT, 'continue-list');
+
+        if (isset($this->listNames[$continues])) {
+            $name = $this->listNames[$continues];
+        } elseif ($list->getAttributeNS(self::TEXT, 'continue-numbering') === 'true') {
+            $name = 'list' . $this->listCount;
+        } else {
+            $name = 'list' . ++$this->listCount;
+        }
+
+        // The namespace of xml:id depends on the program that wrote the file.
+        $this->listNames[$list->getAttribute('xml:id')] = $name;
+
+        return $name;
+    }
+
+    private function list(\DOMElement $list, int $level, string $styleName, string $name): void
+    {
+        $styleName = $list->getAttributeNS(self::TEXT, 'style-name') ?: $styleName;
+        $settings  = $this->lists[$styleName][$level + 1] ?? ['ordered' => false, 'start' => 1];
+
+        foreach ($this->children($list) as $item) {
+            if (!\in_array($item->localName, ['list-item', 'list-header'], true)) {
+                continue;
+            }
+
+            $first = true;
+
+            foreach ($this->children($item) as $node) {
+                if ($node->localName === 'list') {
+                    $this->list($node, $level + 1, $styleName, $name);
+                } elseif ($node->localName === 'h') {
+                    $this->heading($node);
+                } elseif ($node->localName === 'p') {
+                    $style          = $this->style($node->getAttributeNS(self::TEXT, 'style-name'));
+                    [$html, $boxes] = $this->capture(fn (string &$html) => $this->inline($node, $html, $style['format']));
+                    $this->result->listItem($level, $settings['ordered'], $html, $name, $settings['start'], !$first);
+                    $this->boxes($boxes);
+                    $first = false;
+                }
+            }
+        }
+    }
+
+    /** @return array{0: string, 1: \DOMElement[]} */
+    private function capture(callable $write): array
+    {
+        $outer           = $this->textBoxes;
+        $this->textBoxes = [];
+        $html            = '';
+        $write($html);
+        $boxes           = $this->textBoxes;
+        $this->textBoxes = $outer;
+
+        return [$html, $boxes];
+    }
+
+    /** @param \DOMElement[] $boxes */
+    private function boxes(array $boxes): void
+    {
+        foreach ($boxes as $box) {
+            $this->blocks($box);
+        }
+    }
+
+    /** @param array<string, bool> $format */
+    private function inline(\DOMElement $parent, string &$html, array $format): void
+    {
+        foreach ($parent->childNodes as $node) {
+            if ($node instanceof \DOMText) {
+                // Line ends in the file are not line ends in the text.
+                $html .= empty($format['hidden']) ? Result::format(Result::text(preg_replace('/[ \t\r\n]+/', ' ', $node->data) ?? ''), $format) : '';
+                continue;
+            }
+
+            if (!$node instanceof \DOMElement) {
+                continue;
+            }
+
+            switch ($node->localName) {
+                case 'span':
+                    $style = $this->style($node->getAttributeNS(self::TEXT, 'style-name'));
+                    $this->inline($node, $html, array_merge($format, $style['format']));
+                    break;
+
+                case 'a':
+                    if ($node->namespaceURI !== self::TEXT) {
+                        $this->drawing($node, $html);
+                        break;
+                    }
+
+                    $inner = '';
+                    $this->inline($node, $inner, array_merge($format, ['underline' => false]));
+                    $html .= Result::link($node->getAttributeNS(self::XLINK, 'href'), preg_replace('#</?u>#', '', $inner) ?? $inner);
+                    break;
+
+                case 's':
+                    $html .= ' ';
+                    break;
+
+                case 'tab':
+                    $html .= ' ';
+                    break;
+
+                case 'line-break':
+                    $html .= '<br>';
+                    break;
+
+                case 'note':
+                    $this->note($node, $html);
+                    break;
+
+                case 'frame':
+                case 'g':
+                case 'custom-shape':
+                    $this->drawing($node, $html);
+                    break;
+
+                case 'annotation':
+                case 'annotation-end':
+                case 'tracked-changes':
+                case 'ruby-text':
+                    break;
+
+                default:
+                    // Page numbers, dates and other fields hold their text.
+                    $this->inline($node, $html, $format);
+            }
+        }
+    }
+
+    private function note(\DOMElement $note, string &$html): void
+    {
+        $parts = [];
+
+        foreach ($this->children($this->child($note, 'note-body')) as $paragraph) {
+            if (\in_array($paragraph->localName, ['p', 'h'], true)) {
+                $text = '';
+                $this->inline($paragraph, $text, []);
+                $parts[] = $text;
+            }
+        }
+
+        $html .= $this->result->note(implode('<br>', $parts));
+    }
+
+    private function drawing(\DOMElement $drawing, string &$html): void
+    {
+        if ($drawing->localName !== 'frame') {
+            foreach ($this->children($drawing) as $node) {
+                if (\in_array($node->localName, ['frame', 'g', 'a', 'custom-shape'], true)) {
+                    $this->drawing($node, $html);
+                } elseif ($node->localName === 'p') {
+                    // Text that is written in a shape.
+                    $html .= ($html === '' ? '' : ' ');
+                    $this->inline($node, $html, []);
+                }
+            }
+
+            return;
+        }
+
+        if ($box = $this->child($drawing, 'text-box')) {
+            $this->textBoxes[] = $box;
+
+            return;
+        }
+
+        $alt = $this->child($drawing, 'desc') ?? $this->child($drawing, 'title');
+        $alt = $alt ? $alt->textContent : '';
+        $all = array_values(array_filter($this->children($drawing), static fn ($node) => $node->localName === 'image'));
+
+        if (!$all) {
+            return;
+        }
+
+        $skipped = $this->result->skippedImages;
+        $width   = $this->pixels($drawing->getAttributeNS(self::SVG, 'width'));
+        $height  = $this->pixels($drawing->getAttributeNS(self::SVG, 'height'));
+
+        // A frame can hold the same picture in several formats; use the first that a browser can show.
+        foreach ($all as $image) {
+            $path  = preg_replace('#^\./#', '', $image->getAttributeNS(self::XLINK, 'href')) ?? '';
+            $data  = $path === '' || str_contains($path, '://') ? null : $this->package->image($path);
+            $image = $this->result->image($data, $alt, $width, $height);
+
+            if ($image !== '') {
+                $this->result->skippedImages = $skipped;
+                $html                       .= $image;
+
+                return;
+            }
+        }
+
+        $this->result->skippedImages = $skipped + 1;
+    }
+
+    private function pixels(string $length): int
+    {
+        return preg_match('/^([\d.]+)(cm|mm|in|pt|pc|px)$/', $length, $match)
+            ? (int) round((float) $match[1] * self::PIXELS_PER_UNIT[$match[2]])
+            : 0;
+    }
+
+    private function table(\DOMElement $table): void
+    {
+        $rows = [];
+
+        foreach ($this->rows($table, false) as [$row, $header]) {
+            $cells = [];
+
+            foreach ($this->children($row) as $cell) {
+                if ($cell->localName !== 'table-cell') {
+                    continue;
+                }
+
+                $data = [
+                    'html'    => $this->result->cell(fn () => $this->blocks($cell)),
+                    'header'  => $header,
+                    'colspan' => max(1, (int) $cell->getAttributeNS(self::TABLE, 'number-columns-spanned')),
+                    'rowspan' => max(1, (int) $cell->getAttributeNS(self::TABLE, 'number-rows-spanned')),
+                ];
+
+                // Repeated cells are a way to save space; nobody makes tables of more than a hundred columns.
+                $repeat = min(100, max(1, (int) $cell->getAttributeNS(self::TABLE, 'number-columns-repeated')));
+
+                for ($i = 0; $i < $repeat; $i++) {
+                    $cells[] = $data;
+                }
+            }
+
+            $rows[] = $cells;
+        }
+
+        $this->result->table($rows);
+    }
+
+    /** @return array<int, array{0: \DOMElement, 1: bool}> */
+    private function rows(\DOMElement $parent, bool $header): array
+    {
+        $rows = [];
+
+        foreach ($this->children($parent) as $node) {
+            if ($node->localName === 'table-row') {
+                $rows[] = [$node, $header];
+            } elseif (\in_array($node->localName, ['table-header-rows', 'table-rows', 'table-row-group'], true)) {
+                array_push($rows, ...$this->rows($node, $header || $node->localName === 'table-header-rows'));
+            }
+        }
+
+        return $rows;
+    }
+
+    private function readStyles(?\DOMDocument $document): void
+    {
+        foreach ($document ? $this->children($document->documentElement) : [] as $group) {
+            if (!\in_array($group->localName, ['styles', 'automatic-styles'], true)) {
+                continue;
+            }
+
+            foreach ($this->children($group) as $node) {
+                $name = $node->getAttributeNS(self::STYLE, 'name');
+
+                if ($node->localName === 'list-style') {
+                    foreach ($this->children($node) as $level) {
+                        $this->lists[$name][(int) $level->getAttributeNS(self::TEXT, 'level')] = [
+                            'ordered' => $level->localName === 'list-level-style-number' && $level->getAttributeNS(self::STYLE, 'num-format') !== '',
+                            'start'   => (int) ($level->getAttributeNS(self::TEXT, 'start-value') ?: 1),
+                        ];
+                    }
+                } elseif ($node->localName === 'style') {
+                    $this->styles[$name] = [
+                        'parent' => $node->getAttributeNS(self::STYLE, 'parent-style-name'),
+                        'align'  => $this->child($node, 'paragraph-properties')?->getAttributeNS(self::FO, 'text-align') ?? '',
+                        'format' => $this->format($this->child($node, 'text-properties')),
+                    ];
+                }
+            }
+        }
+    }
+
+    /** @return array{title: bool, quote: bool, align: string, format: array<string, bool>} */
+    private function style(string $name): array
+    {
+        $result = ['title' => false, 'quote' => false, 'align' => '', 'format' => []];
+        $seen   = [];
+
+        while ($name !== '' && !isset($seen[$name])) {
+            $seen[$name]      = true;
+            $result['title']  = $result['title'] || $name === 'Title';
+            $result['quote']  = $result['quote'] || $name === 'Quotations';
+            $style            = $this->styles[$name] ?? ['parent' => '', 'align' => '', 'format' => []];
+            $result['align']  = $result['align'] ?: $style['align'];
+            $result['format'] += $style['format'];
+            $name             = $style['parent'];
+        }
+
+        if ($result['align'] === 'end') {
+            $result['align'] = 'right';
+        }
+
+        return $result;
+    }
+
+    /** @return array<string, bool> */
+    private function format(?\DOMElement $properties): array
+    {
+        if ($properties === null) {
+            return [];
+        }
+
+        $format = [];
+
+        if ($properties->getAttributeNS(self::TEXT, 'display') === 'none') {
+            $format['hidden'] = true;
+        }
+
+        if (($weight = $properties->getAttributeNS(self::FO, 'font-weight')) !== '') {
+            $format['bold'] = $weight === 'bold' || (int) $weight >= 600;
+        }
+
+        if (($slant = $properties->getAttributeNS(self::FO, 'font-style')) !== '') {
+            $format['italic'] = $slant !== 'normal';
+        }
+
+        if (($line = $properties->getAttributeNS(self::STYLE, 'text-underline-style')) !== '') {
+            $format['underline'] = $line !== 'none';
+        }
+
+        if (($line = $properties->getAttributeNS(self::STYLE, 'text-line-through-style')) !== '') {
+            $format['strike'] = $line !== 'none';
+        }
+
+        if (($position = $properties->getAttributeNS(self::STYLE, 'text-position')) !== '') {
+            $format['sup'] = str_starts_with($position, 'super') || (int) $position > 0;
+            $format['sub'] = str_starts_with($position, 'sub') || (int) $position < 0;
+        }
+
+        return $format;
+    }
+
+    /** @return \DOMElement[] */
+    private function children(?\DOMElement $parent): array
+    {
+        return $parent ? array_filter(iterator_to_array($parent->childNodes), static fn ($node) => $node instanceof \DOMElement) : [];
+    }
+
+    private function child(?\DOMElement $parent, string $name): ?\DOMElement
+    {
+        foreach ($this->children($parent) as $node) {
+            if ($node->localName === $name) {
+                return $node;
+            }
+        }
+
+        return null;
+    }
+}

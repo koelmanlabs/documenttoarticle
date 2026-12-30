@@ -1,0 +1,333 @@
+<?php
+
+namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Converter;
+
+\defined('_JEXEC') or die;
+
+/**
+ * Collects the content of a document and turns it into HTML.
+ *
+ * Images appear in the HTML as [[document-image-N]] until somebody stores them.
+ */
+final class Result
+{
+    private const IMAGE_TYPES = [
+        IMAGETYPE_JPEG => 'jpg',
+        IMAGETYPE_PNG  => 'png',
+        IMAGETYPE_GIF  => 'gif',
+        IMAGETYPE_WEBP => 'webp',
+    ];
+
+    public string $title = '';
+
+    /** @var array<int, array{data: string, extension: string}> */
+    public array $images = [];
+
+    /** Number of images in a format that browsers cannot show, or that are not in the file. */
+    public int $skippedImages = 0;
+
+    /** @var array<int, array<string, mixed>> */
+    private array $blocks = [];
+
+    /** @var string[] */
+    private array $notes = [];
+
+    /** @var array<string, int> */
+    private array $known = [];
+
+    /** @var array<string, array<int, int>> The last number per list and level. */
+    private array $numbers = [];
+
+    public static function escape(string $text): string
+    {
+        // Control characters are not allowed in HTML.
+        $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $text) ?? '';
+
+        return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /** Text between tags needs no escaped quotes, which keeps the source of the article readable. */
+    public static function text(string $text): string
+    {
+        return str_replace(['&quot;', '&#039;'], ['"', "'"], self::escape($text));
+    }
+
+    public static function link(string $url, string $html): string
+    {
+        $url = trim($url);
+
+        if ($html === '' || !preg_match('#^(https?://|mailto:|tel:)#i', $url)) {
+            return $html;
+        }
+
+        return '<a href="' . self::escape($url) . '">' . $html . '</a>';
+    }
+
+    /** @param array<string, bool> $format */
+    public static function format(string $html, array $format): string
+    {
+        if ($html === '') {
+            return '';
+        }
+
+        foreach (['sub' => 'sub', 'sup' => 'sup', 'strike' => 's', 'underline' => 'u', 'italic' => 'em', 'bold' => 'strong'] as $key => $tag) {
+            if (!empty($format[$key])) {
+                $html = "<$tag>$html</$tag>";
+            }
+        }
+
+        return $html;
+    }
+
+    public function heading(int $level, string $html): void
+    {
+        $this->blocks[] = ['type' => 'heading', 'level' => max(0, $level), 'html' => $html];
+    }
+
+    public function paragraph(string $html, string $align = '', bool $quote = false): void
+    {
+        $this->blocks[] = ['type' => $quote ? 'quote' : 'paragraph', 'align' => $align, 'html' => $html];
+    }
+
+    /** Items with the same list name are numbered on, also when there is other text in between. */
+    public function listItem(int $level, bool $ordered, string $html, string $list, int $start = 1, bool $continues = false): void
+    {
+        $level = max(0, min(8, $level));
+        $last = array_key_last($this->blocks);
+
+        if ($continues && $last !== null && $this->blocks[$last]['type'] === 'item') {
+            $this->blocks[$last]['html'] .= '<br>' . self::tidy($html);
+
+            return;
+        }
+
+        if (!self::hasContent($html)) {
+            return;
+        }
+
+        $number = ($this->numbers[$list][$level] ?? $start - 1) + 1;
+        $this->restartList($list, $level);
+        $this->numbers[$list][$level] = $number;
+
+        $this->blocks[] = ['type' => 'item', 'level' => $level, 'ordered' => $ordered, 'number' => $number, 'html' => $html];
+    }
+
+    /** The next item on this level gets the first number again. */
+    public function restartList(string $list, int $level): void
+    {
+        $this->numbers[$list] = array_filter($this->numbers[$list] ?? [], static fn ($deep) => $deep < $level, ARRAY_FILTER_USE_KEY);
+    }
+
+    /** @param array<int, array<int, array{html: string, header: bool, colspan: int, rowspan: int}>> $rows */
+    public function table(array $rows): void
+    {
+        $html = '';
+
+        foreach ($rows as $row) {
+            $html .= '<tr>';
+
+            foreach ($row as $cell) {
+                $tag   = $cell['header'] ? 'th' : 'td';
+                $html .= '<' . $tag
+                    . ($cell['header'] ? ' scope="col"' : '')
+                    . ($cell['colspan'] > 1 ? ' colspan="' . $cell['colspan'] . '"' : '')
+                    . ($cell['rowspan'] > 1 ? ' rowspan="' . $cell['rowspan'] . '"' : '')
+                    . '>' . $cell['html'] . "</$tag>";
+            }
+
+            $html .= "</tr>\n";
+        }
+
+        if ($html !== '') {
+            $this->blocks[] = ['type' => 'table', 'html' => "<table class=\"table\">\n<tbody>\n$html</tbody>\n</table>"];
+        }
+    }
+
+    public function note(string $html): string
+    {
+        $this->notes[] = self::tidy($html);
+
+        return '<sup>' . \count($this->notes) . '</sup>';
+    }
+
+    public function image(?string $data, string $alt, int $width = 0, int $height = 0): string
+    {
+        $size = $data === null || $data === '' ? false : @getimagesizefromstring($data);
+
+        if ($size === false || !isset(self::IMAGE_TYPES[$size[2]]) || $size[0] < 1 || $size[1] < 1) {
+            $this->skippedImages++;
+
+            return '';
+        }
+
+        $hash = hash('sha256', $data);
+
+        if (!isset($this->known[$hash])) {
+            $this->images[]     = ['data' => $data, 'extension' => self::IMAGE_TYPES[$size[2]]];
+            $this->known[$hash] = array_key_last($this->images);
+        }
+
+        if ($width < 1 || $height < 1) {
+            [$width, $height] = $size;
+        }
+
+        return '<img src="[[document-image-' . $this->known[$hash] . ']]" alt="' . self::escape(trim($alt)) . '"'
+            . ' width="' . $width . '" height="' . $height . '" loading="lazy">';
+    }
+
+    /** Takes the blocks of another result as the content of a table cell. */
+    public function cell(callable $fill): string
+    {
+        $outer        = $this->blocks;
+        $this->blocks = [];
+        $fill();
+        $inner        = $this->blocks;
+        $this->blocks = $outer;
+
+        if (\count($inner) === 1 && $inner[0]['type'] === 'paragraph') {
+            return self::tidy($inner[0]['html']);
+        }
+
+        return trim($this->render($inner));
+    }
+
+    /** Moves the title of the document out of the text, because Joomla shows the title of the article itself. */
+    public function takeTitle(): void
+    {
+        foreach ($this->blocks as $index => $block) {
+            if (!self::hasContent($block['html'])) {
+                continue;
+            }
+
+            if ($block['type'] === 'heading' && $block['level'] <= 1 && !str_contains($block['html'], '<img')) {
+                $this->title = trim(html_entity_decode(strip_tags(str_replace('<br>', ' ', $block['html'])), ENT_QUOTES, 'UTF-8'));
+                unset($this->blocks[$index]);
+                $this->blocks = array_values($this->blocks);
+            }
+
+            return;
+        }
+    }
+
+    public function html(): string
+    {
+        $html = $this->render($this->blocks);
+
+        if ($this->notes) {
+            $html .= "<hr>\n<ol>\n<li>" . implode("</li>\n<li>", $this->notes) . "</li>\n</ol>\n";
+        }
+
+        return trim($html);
+    }
+
+    /** @param array<int, array<string, mixed>> $blocks */
+    private function render(array $blocks): string
+    {
+        $html  = '';
+        $items = [];
+
+        foreach ($blocks as $block) {
+            if (!self::hasContent($block['html'])) {
+                continue;
+            }
+
+            if ($block['type'] === 'item') {
+                $items[] = $block;
+                continue;
+            }
+
+            $html  .= self::renderList($items);
+            $items  = [];
+            $text   = self::tidy($block['html']);
+
+            switch ($block['type']) {
+                case 'heading':
+                    // Headings are bold already, and the title of the article is the first level.
+                    $tag   = 'h' . min(6, max(1, $block['level']) + 1);
+                    $html .= "<$tag>" . preg_replace('#</?strong>#', '', $text) . "</$tag>\n";
+                    break;
+
+                case 'quote':
+                    $html .= "<blockquote><p>$text</p></blockquote>\n";
+                    break;
+
+                case 'table':
+                    $html .= $block['html'] . "\n";
+                    break;
+
+                default:
+                    $style = \in_array($block['align'], ['center', 'right'], true) ? ' style="text-align: ' . $block['align'] . ';"' : '';
+                    $html .= "<p$style>$text</p>\n";
+            }
+        }
+
+        return $html . self::renderList($items);
+    }
+
+    /** @param array<int, array<string, mixed>> $items */
+    private static function renderList(array $items): string
+    {
+        $html = '';
+        $open = [];
+
+        foreach ($items as $item) {
+            $tag   = $item['ordered'] ? 'ol' : 'ul';
+            $start = $item['ordered'] && $item['number'] !== 1 ? "<ol start=\"{$item['number']}\">" : "<$tag>";
+            $entry = ['tag' => $tag, 'level' => $item['level'], 'number' => $item['number']];
+
+            while ($open && end($open)['level'] > $item['level']) {
+                // An item that sits between two levels belongs to the deeper list.
+                if (\count($open) > 1 && $open[\count($open) - 2]['level'] < $item['level']) {
+                    break;
+                }
+
+                if (\count($open) === 1) {
+                    break;
+                }
+
+                $html .= '</li></' . array_pop($open)['tag'] . '>';
+            }
+
+            $last = end($open);
+
+            if ($last && $last['level'] < $item['level']) {
+                $html  .= "\n$start";
+                $open[] = $entry;
+            } elseif ($last && ($last['tag'] !== $tag || ($item['ordered'] && $item['number'] !== $last['number'] + 1))) {
+                $html .= '</li></' . $last['tag'] . ">\n$start";
+                array_pop($open);
+                $open[] = $entry;
+            } elseif ($last) {
+                $html .= "</li>\n";
+                array_pop($open);
+                $open[] = $entry;
+            } else {
+                $html  .= "$start\n";
+                $open[] = $entry;
+            }
+
+            $html .= '<li>' . self::tidy($item['html']);
+        }
+
+        while ($open) {
+            $html .= '</li></' . array_pop($open)['tag'] . '>';
+        }
+
+        return $html === '' ? '' : $html . "\n";
+    }
+
+    private static function hasContent(string $html): bool
+    {
+        return str_contains($html, '<img') || preg_match('/[^\s\x{00A0}]/u', strip_tags($html)) === 1;
+    }
+
+    private static function tidy(string $html): string
+    {
+        // Word cuts sentences into many pieces with the same formatting.
+        do {
+            $html = preg_replace('#</(strong|em|u|s|sub|sup)>(\s*)<\1>#', '$2', $html, -1, $count) ?? $html;
+        } while ($count);
+
+        return trim(preg_replace('#^(?:\s|<br>)+|(?:\s|<br>)+$#', '', $html) ?? $html);
+    }
+}

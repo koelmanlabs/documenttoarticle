@@ -1,0 +1,49 @@
+<?php
+
+namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Converter;
+
+\defined('_JEXEC') or die;
+
+/** Finds out what kind of document a file is, and converts it. */
+final class DocumentConverter
+{
+    public static function convert(string $path): Result
+    {
+        $start = (string) file_get_contents($path, false, null, 0, 8);
+
+        // The format of Word before 2007, which is also how Word stores documents with a password.
+        if ($start === "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_OLD_WORD');
+        }
+
+        $package = new Package($path);
+
+        if (str_starts_with((string) $package->text('mimetype'), 'application/vnd.oasis.opendocument.text')) {
+            $result = (new OdtConverter($package))->convert();
+        } elseif ($main = self::mainPart($package)) {
+            $result = (new DocxConverter($package, $main))->convert();
+        } else {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_NOT_A_DOCUMENT');
+        }
+
+        $result->takeTitle();
+
+        return $result;
+    }
+
+    private static function mainPart(Package $package): ?string
+    {
+        $relations = $package->xml('_rels/.rels');
+
+        foreach ($relations ? $relations->documentElement->childNodes : [] as $node) {
+            if ($node instanceof \DOMElement && str_ends_with($node->getAttribute('Type'), '/officeDocument')) {
+                $target = ltrim($node->getAttribute('Target'), '/');
+
+                // Spreadsheets and presentations are built the same way, but have no Word document inside.
+                return str_starts_with($target, 'word/') && $package->has($target) ? $target : null;
+            }
+        }
+
+        return null;
+    }
+}

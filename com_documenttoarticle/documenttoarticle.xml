@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="component" method="upgrade">
+	<name>com_documenttoarticle</name>
+	<version>0.1.0</version>
+	<creationDate>2026-12</creationDate>
+	<author>Koelmanlabs</author>
+	<copyright>(C) 2026 Koelmanlabs</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<description>COM_DOCUMENTTOARTICLE_DESCRIPTION</description>
+	<namespace path="src">Koelmanlabs\Component\Documenttoarticle</namespace>
+	<scriptfile>script.php</scriptfile>
+	<administration>
+		<menu link="option=com_documenttoarticle" img="class:file-import">COM_DOCUMENTTOARTICLE</menu>
+		<files folder="admin">
+			<filename>access.xml</filename>
+			<filename>config.xml</filename>
+			<folder>forms</folder>
+			<folder>services</folder>
+			<folder>src</folder>
+			<folder>tmpl</folder>
+		</files>
+		<languages folder="admin/language">
+			<language tag="en-GB">en-GB/com_documenttoarticle.ini</language>
+			<language tag="en-GB">en-GB/com_documenttoarticle.sys.ini</language>
+			<language tag="nl-NL">nl-NL/com_documenttoarticle.ini</language>
+			<language tag="nl-NL">nl-NL/com_documenttoarticle.sys.ini</language>
+		</languages>
+	</administration>
+</extension>

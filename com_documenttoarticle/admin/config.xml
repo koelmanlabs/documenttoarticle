@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+	<fieldset name="images" label="COM_DOCUMENTTOARTICLE_CONFIG_IMAGES">
+		<field name="image_folder" type="text" default="documents" label="COM_DOCUMENTTOARTICLE_CONFIG_FOLDER" description="COM_DOCUMENTTOARTICLE_CONFIG_FOLDER_DESC" filter="path" />
+		<field name="image_width" type="number" default="1600" min="0" max="10000" label="COM_DOCUMENTTOARTICLE_CONFIG_WIDTH" description="COM_DOCUMENTTOARTICLE_CONFIG_WIDTH_DESC" filter="uint" />
+	</fieldset>
+	<fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL" description="JCONFIG_PERMISSIONS_DESC">
+		<field name="rules" type="rules" label="JCONFIG_PERMISSIONS_LABEL" filter="rules" validate="rules" component="com_documenttoarticle" section="component" />
+	</fieldset>
+</config>

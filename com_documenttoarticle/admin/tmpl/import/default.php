@@ -1,0 +1,22 @@
+<?php
+
+\defined('_JEXEC') or die;
+
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
+
+/** @var \Koelmanlabs\Component\Documenttoarticle\Administrator\View\Import\HtmlView $this */
+
+$this->getDocument()->getWebAssetManager()->useScript('keepalive')->useScript('form.validate');
+?>
+<form action="<?php echo Route::_('index.php?option=com_documenttoarticle'); ?>" method="post" enctype="multipart/form-data" class="form-validate main-card p-4">
+	<p class="lead"><?php echo Text::_('COM_DOCUMENTTOARTICLE_INTRO'); ?></p>
+	<?php echo $this->form->renderField('document'); ?>
+	<?php echo $this->form->renderField('catid'); ?>
+	<?php echo $this->form->renderField('title'); ?>
+	<button type="submit" class="btn btn-primary"><span class="icon-upload" aria-hidden="true"></span> <?php echo Text::_('COM_DOCUMENTTOARTICLE_BUTTON'); ?></button>
+	<p class="mt-3 mb-0"><?php echo Text::_('COM_DOCUMENTTOARTICLE_AFTER'); ?></p>
+	<input type="hidden" name="task" value="import.import">
+	<?php echo HTMLHelper::_('form.token'); ?>
+</form>

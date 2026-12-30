@@ -1,0 +1,74 @@
+// Usage: node e2e.js <base url> <screenshot dir> <folder with documents>
+// Needs a test site with admin and carl (Manager), both with password Testpass12345!, and no articles.
+const { chromium } = require('playwright');
+const [base, shots, docs] = process.argv.slice(2);
+let failed = 0;
+const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${cond ? 'ok  ' : 'FAIL'} ${name} ${cond ? '' : extra}`); };
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const login = async (user, scale = 2) => {
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: scale })).newPage();
+    page.setDefaultTimeout(20000);
+    page.on('response', r => { if (r.status() >= 500) errors.push(r.status() + ' ' + r.url()); });
+    await page.goto(base + '/administrator/');
+    await page.fill('#mod-login-username', user);
+    await page.fill('#mod-login-password', 'Testpass12345!');
+    await page.click('#btn-login-submit');
+    await page.waitForSelector('#sidebarmenu');
+    return page;
+  };
+  const open = page => page.goto(base + '/administrator/index.php?option=com_documenttoarticle');
+  const send = async (page, file, title = '') => {
+    await open(page);
+    await page.setInputFiles('#jform_document', file.name ? file : docs + '/' + file);
+    await page.selectOption('#jform_catid', '2');
+    await page.fill('#jform_title', title);
+    await page.click('main button[type=submit]');
+    await page.waitForLoadState('load');
+  };
+  const message = page => page.textContent('#system-message-container');
+  const text = page => page.inputValue('#jform_articletext');
+
+  const admin = await login('admin');
+  await open(admin);
+  await admin.screenshot({ path: shots + '/form.png' });
+
+  for (const [file, title] of [['pandoc.docx', ''], ['lo/pandoc.docx', ''], ['lo/pandoc.odt', 'Eigen titel <b>x</b>']]) {
+    await send(admin, file, title);
+    ok(file + ' opens the article', admin.url().includes('option=com_content') && admin.url().includes('layout=edit'), admin.url() + await message(admin));
+    ok(file + ' title', (await admin.inputValue('#jform_title')).startsWith(title ? 'Eigen titel x' : 'Zomerfeest van de vereniging'), await admin.inputValue('#jform_title'));
+    ok(file + ' unpublished', await admin.inputValue('#jform_state') === '0');
+    const html = await text(admin);
+    ok(file + ' content', ['<strong>belangrijk</strong>', '<h2>Programma</h2>', '<li>Zaklopen</li>', '<th scope="col">Wie</th>', 'href="https://example.org/'].every(part => html.includes(part)) && !html.includes('[[document'), html);
+    const images = [...html.matchAll(/src="(images\/documents\/[^"#]+)/g)].map(m => m[1]);
+    ok(file + ' two images', images.length === 2, images.join());
+    for (const image of images) {
+      const response = await admin.request.get(base + '/' + image);
+      ok('  ' + image, response.ok() && response.headers()['content-type'].startsWith('image/') && (await response.body()).length < 3e6, response.status());
+    }
+  }
+  await admin.waitForTimeout(1500);
+  await admin.screenshot({ path: shots + '/article.png' });
+
+  for (const [file, expected] of [['lo/pandoc.doc', /\(\.doc\)/], ['foto.jpg', /not a text document|geen tekstdocument/], ['sheet.xlsx', /not a text document|geen tekstdocument/], ['password.odt', /has a password|heeft een wachtwoord/], ['doctype.docx', /cannot be read|niet worden gelezen/], ['empty.docx', /no text|geen tekst/], ['bomb.docx', /too large|te groot/]]) {
+    await send(admin, file);
+    ok(file + ' refused', admin.url().includes('com_documenttoarticle') && expected.test(await message(admin)), await message(admin));
+  }
+
+  await send(admin, 'evil.docx');
+  const evil = await text(admin);
+  ok('no script or strange link', !/<script|javascript:|onerror=/i.test(evil) && evil.includes('&lt;script&gt;'), evil);
+
+  const carl = await login('carl', 1);
+  await open(carl);
+  ok('manager without permission is refused', !(await carl.$('#jform_document')));
+
+  // Without a token nothing may happen.
+  const reply = await admin.request.post(base + '/administrator/index.php?option=com_documenttoarticle', { form: { task: 'import.import', 'jform[catid]': '2' } });
+  ok('token needed', !/Choose a document first|Kies eerst een document/.test(await reply.text()));
+
+  ok('no server errors', errors.length === 0, errors.join('\n'));
+  console.log(failed ? `${failed} failed` : 'all passed');
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });
