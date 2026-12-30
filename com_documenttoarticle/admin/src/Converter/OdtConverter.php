@@ -97,7 +97,9 @@ final class OdtConverter
     private function heading(\DOMElement $node): void
     {
         $style          = $this->style($node->getAttributeNS(self::TEXT, 'style-name'));
-        [$html, $boxes] = $this->capture(fn (string &$html) => $this->inline($node, $html, $style['format']));
+        // The template of the site decides what a heading looks like.
+        $format         = array_intersect_key($style['format'], ['hidden' => true]);
+        [$html, $boxes] = $this->capture(fn (string &$html) => $this->inline($node, $html, $format));
         $level          = (int) $node->getAttributeNS(self::TEXT, 'outline-level') ?: 1;
         $this->result->heading($style['title'] ? 0 : $level, $html);
         $this->boxes($boxes);
@@ -289,7 +291,7 @@ final class OdtConverter
 
         $alt = $this->child($drawing, 'desc') ?? $this->child($drawing, 'title');
         $alt = $alt ? $alt->textContent : '';
-        $all = array_values(array_filter($this->children($drawing), static fn ($node) => $node->localName === 'image'));
+        $all = array_filter(iterator_to_array($this->children($drawing), false), static fn ($node) => $node->localName === 'image');
 
         if (!$all) {
             return;
@@ -338,8 +340,8 @@ final class OdtConverter
                 $data = [
                     'html'    => $this->result->cell(fn () => $this->blocks($cell)),
                     'header'  => $header,
-                    'colspan' => max(1, (int) $cell->getAttributeNS(self::TABLE, 'number-columns-spanned')),
-                    'rowspan' => max(1, (int) $cell->getAttributeNS(self::TABLE, 'number-rows-spanned')),
+                    'colspan' => max(1, min(1000, (int) $cell->getAttributeNS(self::TABLE, 'number-columns-spanned'))),
+                    'rowspan' => max(1, min(1000, (int) $cell->getAttributeNS(self::TABLE, 'number-rows-spanned'))),
                 ];
 
                 // Repeated cells are a way to save space; nobody makes tables of more than a hundred columns.
@@ -460,10 +462,14 @@ final class OdtConverter
         return $format;
     }
 
-    /** @return \DOMElement[] */
-    private function children(?\DOMElement $parent): array
+    /** @return \Generator<int, \DOMElement> One by one, because a list of all of them takes a lot of memory. */
+    private function children(?\DOMElement $parent): \Generator
     {
-        return $parent ? array_filter(iterator_to_array($parent->childNodes), static fn ($node) => $node instanceof \DOMElement) : [];
+        for ($node = $parent?->firstChild; $node; $node = $node->nextSibling) {
+            if ($node instanceof \DOMElement) {
+                yield $node;
+            }
+        }
     }
 
     private function child(?\DOMElement $parent, string $name): ?\DOMElement

@@ -51,7 +51,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await admin.waitForTimeout(1500);
   await admin.screenshot({ path: shots + '/article.png' });
 
-  for (const [file, expected] of [['lo/pandoc.doc', /\(\.doc\)/], ['foto.jpg', /not a text document|geen tekstdocument/], ['sheet.xlsx', /not a text document|geen tekstdocument/], ['password.odt', /has a password|heeft een wachtwoord/], ['doctype.docx', /cannot be read|niet worden gelezen/], ['empty.docx', /no text|geen tekst/], ['bomb.docx', /too large|te groot/]]) {
+  for (const [file, expected] of [['lo/pandoc.doc', /\(\.doc\)/], ['foto.jpg', /not a text document|geen tekstdocument/], ['sheet.xlsx', /not a text document|geen tekstdocument/], ['password.odt', /has a password|heeft een wachtwoord/], ['doctype.docx', /cannot be read|niet worden gelezen/], ['empty.docx', /no text|geen tekst/], ['bomb.docx', /too large|te groot/], ['office/aoo-wachtwoord.odt', /has a password|heeft een wachtwoord/], ['bad/crc.docx', /cannot be read|niet worden gelezen/], ['bad/half.docx', /not a text document|geen tekstdocument/], ['bad/xxe.odt', /cannot be read|niet worden gelezen/], ['bad/xxe16.docx', /cannot be read|niet worden gelezen/], ['bad/laughs.odt', /cannot be read|niet worden gelezen/], ['bad/tablebomb.odt', /too long|te lang/], ['bad/many.docx', /too long|te lang/]]) {
     await send(admin, file);
     ok(file + ' refused', admin.url().includes('com_documenttoarticle') && expected.test(await message(admin)), await message(admin));
   }
@@ -59,6 +59,26 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await send(admin, 'evil.docx');
   const evil = await text(admin);
   ok('no script or strange link', !/<script|javascript:|onerror=/i.test(evil) && evil.includes('&lt;script&gt;'), evil);
+
+  // Documents that OpenOffice and LibreOffice wrote themselves. Macros are left out, and the user is told so.
+  for (const [file, macros] of [['office/aoo.odt', false], ['office/lo.odt', false], ['office/aoo-macro.odt', true], ['office/lo-macro.odt', true], ['bad/macro.docm', true], ['bad/activex.docx', true]]) {
+    await send(admin, file);
+    ok(file + ' opens the article', admin.url().includes('layout=edit'), await message(admin));
+    ok(file + ' message about macros: ' + macros, /contains macros|bevat macro/.test(await message(admin)) === macros, await message(admin));
+    if (file === 'office/aoo-macro.odt') await admin.screenshot({ path: shots + '/macro.png' });
+    if (file.startsWith('office')) {
+      const html = await text(admin);
+      ok(file + ' content', ['<strong>zaterdag</strong>', '<h3>Programma</h3>', '<li>Koffie</li>', 'Tomaat', 'href="https://example.org/markt?a=1&amp;b=2"'].every(part => html.includes(part)) && !/Shell|GEHEIM|OPMERKING|KOPTEKST|javascript:/.test(html), html);
+    }
+  }
+
+  await send(admin, 'bad/html.docx');
+  ok('warns about plugin tags', /curly brackets|accolades/.test(await message(admin)), await message(admin));
+  await send(admin, 'bad/links.docx');
+  ok('only safe links', (await text(admin)).match(/<a /g).length === 1, await text(admin));
+  await send(admin, 'bad/polyglot.odt');
+  const image = (await text(admin)).match(/src="([^"#]+\.png)/);
+  ok('nothing hidden in the image', image && !(await (await admin.request.get(base + '/' + image[1])).body()).includes('<?php'), await text(admin));
 
   const carl = await login('carl', 1);
   await open(carl);

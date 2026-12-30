@@ -5,7 +5,7 @@ Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenO
 ## Gebruik
 
 1. Installeer `com_documenttoarticle.zip` via Systeem > Installeren > Extensies.
-2. Ga naar Componenten > Document To Article, kies een bestand en een categorie.
+2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm of .odt) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
 
 ## Wat komt mee
@@ -23,7 +23,26 @@ Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels
 
 ## Veiligheid
 
-Tekst wordt ontsmet volgens de tekstfilters van Joomla, alleen http-, https-, mail- en telefoonlinks blijven staan, en er gelden grenzen voor de grootte van wat er in het document zit. Alleen wie artikelen mag maken in de gekozen categorie kan importeren.
+- **Macro's** (ook ActiveX en scripts) worden nooit uitgevoerd of overgenomen. De extensie herkent ze en meldt dat ze zijn weggelaten.
+- **Beschadigde of vijandige bestanden** worden geweigerd: verwijzingen naar bestanden op de server (XXE), uitdijende XML, zipbommen, uitdijende tabellen en te lange documenten.
+- **Niets wordt opgehaald** van internet of van de server; alleen wat in het bestand zelf zit telt mee.
+- **Links** blijven alleen staan als ze met http, https, mailto of tel beginnen. HTML in het document wordt gewone tekst, en Joomla's tekstfilters gelden ook.
+- **Afbeeldingen:** alleen echte JPG-, PNG-, GIF- en WebP-bestanden, onder een nieuwe naam. Uit JPG en PNG gaan verborgen gegevens weg, zoals de plek waar een foto is gemaakt. Uit GIF en WebP niet.
+- **Tekst tussen accolades**, zoals `{loadposition x}`, kan door plugins worden uitgevoerd. De extensie waarschuwt daarvoor, maar haalt die niet weg.
+- Alleen wie artikelen mag maken in de gekozen categorie kan importeren. Het artikel is nooit meteen gepubliceerd.
+
+Dit is geen virusscanner. Het document zelf wordt niet bewaard op de site.
+
+## Waarom geen bestaand pakket
+
+Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn niet naast deze omzetter gedraaid.
+
+| Pakket | Licentie | Waarom niet |
+|---|---|---|
+| [PHPWord](https://github.com/PHPOffice/PHPWord) | LGPL-3.0 | Onderhouden, maar groot (2,6 MB plus twee andere pakketten). De lezer voor .odt kent geen tabellen, afbeeldingen, links of voetnoten. |
+| [elephant-php](https://github.com/endless-creativity/elephant-php) | BSD-2-Clause | Het beste alternatief: klein, onderhouden en streng voor vreemde bestanden. Maar alleen .docx, en het vraagt PHP 8.2 terwijl deze extensie vanaf 8.1 werkt. |
+| [ophir.php](https://github.com/j6s/ophir.php) | LGPL-3.0 | Zet .odt om, maar laatste wijziging in 2018. |
+| [lowrapper](https://github.com/mnvx/lowrapper) | MIT | Heeft LibreOffice op de server nodig; dat kan bij gewone webhosting meestal niet. |
 
 ## Vereisten
 
@@ -32,3 +51,5 @@ Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom.
 ## Bouwen en testen
 
 `./build.sh` maakt `dist/com_documenttoarticle.zip`. `tests/e2e.js` doorloopt het scherm met Playwright op een testsite; de voorwaarden staan bovenin het bestand.
+
+Getest met bestanden die LibreOffice 24.2 en Apache OpenOffice 4.1.17 zelf hebben gemaakt, met en zonder macro's en wachtwoord, en met ruim 170 voorbeelddocumenten van pandoc en mammoth.

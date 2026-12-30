@@ -16,6 +16,7 @@ use Joomla\Filesystem\Path;
 use Joomla\String\StringHelper;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionException;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\DocumentConverter;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ImageCleaner;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
 
 final class ImportModel extends FormModel
@@ -24,6 +25,10 @@ final class ImportModel extends FormModel
     private const MAX_RESIZE_PIXELS = 40000000;
 
     private int $skippedImages = 0;
+
+    private bool $hasMacros = false;
+
+    private bool $hasTags = false;
 
     public function getForm($data = [], $loadData = true): Form|bool
     {
@@ -38,6 +43,17 @@ final class ImportModel extends FormModel
     public function getSkippedImages(): int
     {
         return $this->skippedImages;
+    }
+
+    public function hasMacros(): bool
+    {
+        return $this->hasMacros;
+    }
+
+    /** Whether the text has something like {loadposition x}, which a plugin of the site can act on. */
+    public function hasTags(): bool
+    {
+        return $this->hasTags;
     }
 
     /**
@@ -88,6 +104,8 @@ final class ImportModel extends FormModel
         }
 
         $this->skippedImages = $result->skippedImages;
+        $this->hasMacros     = $result->hasMacros;
+        $this->hasTags       = preg_match('/\{\/?[a-z][\w-]*(\s[^{}]*)?\}/i', strip_tags($html)) === 1;
 
         return $id;
     }
@@ -199,9 +217,11 @@ final class ImportModel extends FormModel
         $width = (int) $parameters->get('image_width', 1600);
 
         foreach ($result->images as $index => $image) {
-            $file = $name . '-' . ($index + 1) . '.' . $image['extension'];
+            $file        = $name . '-' . ($index + 1) . '.' . $image['extension'];
+            $orientation = $image['extension'] === 'jpg' ? ImageCleaner::orientation($image['data']) : 1;
+            $data        = ImageCleaner::clean($this->resize($image['data'], $image['extension'], $width), $image['extension'], $orientation);
 
-            if (file_put_contents($path . '/' . $file, $this->resize($image['data'], $image['extension'], $width)) === false) {
+            if (file_put_contents($path . '/' . $file, $data) === false) {
                 Folder::delete($path);
 
                 throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_FOLDER');
@@ -221,7 +241,6 @@ final class ImportModel extends FormModel
         if (
             $width < 1 || $size[0] <= $width || $size[0] * $size[1] > self::MAX_RESIZE_PIXELS
             || !\in_array($extension, ['jpg', 'png'], true) || !\function_exists('imagecreatefromstring')
-            || ($extension === 'jpg' && $this->isTurned($data))
         ) {
             return $data;
         }
@@ -245,21 +264,5 @@ final class ImportModel extends FormModel
         $smaller = (string) ob_get_clean();
 
         return $smaller !== '' && \strlen($smaller) < \strlen($data) ? $smaller : $data;
-    }
-
-    /** Phones store how a photo must be turned next to the picture, and resizing would lose that. */
-    private function isTurned(string $data): bool
-    {
-        if (!\function_exists('exif_read_data')) {
-            return str_contains(substr($data, 0, 65536), "Exif\0\0");
-        }
-
-        $stream = fopen('php://temp', 'r+b');
-        fwrite($stream, $data);
-        rewind($stream);
-        $exif = @exif_read_data($stream);
-        fclose($stream);
-
-        return (int) ($exif['Orientation'] ?? 1) > 1;
     }
 }

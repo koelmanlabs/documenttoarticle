@@ -18,7 +18,14 @@ final class Result
         IMAGETYPE_WEBP => 'webp',
     ];
 
+    /** Small documents can hold tables that grow enormously. No article comes near this. */
+    private const MAX_HTML = 5 * 1024 * 1024;
+
+    private const MAX_BLOCKS = 50000;
+
     public string $title = '';
+
+    public bool $hasMacros = false;
 
     /** @var array<int, array{data: string, extension: string}> */
     public array $images = [];
@@ -81,12 +88,12 @@ final class Result
 
     public function heading(int $level, string $html): void
     {
-        $this->blocks[] = ['type' => 'heading', 'level' => max(0, $level), 'html' => $html];
+        $this->add(['type' => 'heading', 'level' => max(0, $level), 'html' => $html]);
     }
 
     public function paragraph(string $html, string $align = '', bool $quote = false): void
     {
-        $this->blocks[] = ['type' => $quote ? 'quote' : 'paragraph', 'align' => $align, 'html' => $html];
+        $this->add(['type' => $quote ? 'quote' : 'paragraph', 'align' => $align, 'html' => $html]);
     }
 
     /** Items with the same list name are numbered on, also when there is other text in between. */
@@ -109,7 +116,7 @@ final class Result
         $this->restartList($list, $level);
         $this->numbers[$list][$level] = $number;
 
-        $this->blocks[] = ['type' => 'item', 'level' => $level, 'ordered' => $ordered, 'number' => $number, 'html' => $html];
+        $this->add(['type' => 'item', 'level' => $level, 'ordered' => $ordered, 'number' => $number, 'html' => $html]);
     }
 
     /** The next item on this level gets the first number again. */
@@ -133,13 +140,14 @@ final class Result
                     . ($cell['colspan'] > 1 ? ' colspan="' . $cell['colspan'] . '"' : '')
                     . ($cell['rowspan'] > 1 ? ' rowspan="' . $cell['rowspan'] . '"' : '')
                     . '>' . $cell['html'] . "</$tag>";
+                self::checkSize($html);
             }
 
             $html .= "</tr>\n";
         }
 
         if ($html !== '') {
-            $this->blocks[] = ['type' => 'table', 'html' => "<table class=\"table\">\n<tbody>\n$html</tbody>\n</table>"];
+            $this->add(['type' => 'table', 'html' => "<table class=\"table\">\n<tbody>\n$html</tbody>\n</table>"]);
         }
     }
 
@@ -212,6 +220,7 @@ final class Result
     public function html(): string
     {
         $html = $this->render($this->blocks);
+        self::checkSize($html);
 
         if ($this->notes) {
             $html .= "<hr>\n<ol>\n<li>" . implode("</li>\n<li>", $this->notes) . "</li>\n</ol>\n";
@@ -316,6 +325,23 @@ final class Result
         return $html === '' ? '' : $html . "\n";
     }
 
+    /** @param array<string, mixed> $block */
+    private function add(array $block): void
+    {
+        if (\count($this->blocks) >= self::MAX_BLOCKS) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_TOO_LONG');
+        }
+
+        $this->blocks[] = $block;
+    }
+
+    private static function checkSize(string $html): void
+    {
+        if (\strlen($html) > self::MAX_HTML) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_TOO_LONG');
+        }
+    }
+
     private static function hasContent(string $html): bool
     {
         return str_contains($html, '<img') || preg_match('/[^\s\x{00A0}]/u', strip_tags($html)) === 1;
@@ -328,6 +354,20 @@ final class Result
             $html = preg_replace('#</(strong|em|u|s|sub|sup)>(\s*)<\1>#', '$2', $html, -1, $count) ?? $html;
         } while ($count);
 
-        return trim(preg_replace('#^(?:\s|<br>)+|(?:\s|<br>)+$#', '', $html) ?? $html);
+        // Not with one expression, because that takes very long on text with many line ends.
+        $html = preg_replace('#^(?:\s|<br>)++#', '', $html) ?? $html;
+        $end  = \strlen($html);
+
+        while ($end > 0) {
+            if (ctype_space($html[$end - 1])) {
+                $end--;
+            } elseif ($end >= 4 && substr_compare($html, '<br>', $end - 4, 4) === 0) {
+                $end -= 4;
+            } else {
+                break;
+            }
+        }
+
+        return substr($html, 0, $end);
     }
 }

@@ -49,6 +49,14 @@ final class ImportController extends BaseController
 
         $this->setRedirect(Route::_($url, false), Text::_('COM_DOCUMENTTOARTICLE_IMPORTED'), 'message');
 
+        if ($model->hasMacros()) {
+            $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_MACROS_SKIPPED'), 'warning');
+        }
+
+        if ($model->hasTags()) {
+            $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_TAGS_FOUND'), 'warning');
+        }
+
         if ($skipped = $model->getSkippedImages()) {
             $this->app->enqueueMessage(Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_SKIPPED', $skipped), 'warning');
         }

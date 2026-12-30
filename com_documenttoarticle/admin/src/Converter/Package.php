@@ -29,6 +29,27 @@ final class Package
         return $this->zip->locateName($name) !== false;
     }
 
+    /**
+     * Whether the file has macros, scripts or ActiveX controls. The converter never reads those,
+     * so they cannot do anything, but the user should know that they are gone.
+     */
+    public function hasMacros(): bool
+    {
+        for ($i = 0; $i < $this->zip->numFiles; $i++) {
+            $name = (string) $this->zip->getNameIndex($i);
+
+            // LibreOffice and OpenOffice also write lists of macros (script-lb.xml, script-lc.xml) when there are none.
+            if (
+                preg_match('#(^|/)(vbaProject\.bin|vbaData\.xml)$|(^|/)activeX/|^Scripts/.*[^/]$#i', $name)
+                || preg_match('#^(Basic|Dialogs)/[^/]+/(?!(script|dialog)-l[bc]\.xml$)[^/]+$#', $name)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function image(string $name): ?string
     {
         return $this->read($name, self::MAX_IMAGE);
@@ -47,13 +68,18 @@ final class Package
             return null;
         }
 
+        // Office files never have a DTD, so one means that somebody is trying something. Look before reading it.
+        if (stripos($source, '<!DOCTYPE') !== false || stripos($source, '<!ENTITY') !== false) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_DAMAGED');
+        }
+
         $document = new \DOMDocument();
         $previous = libxml_use_internal_errors(true);
         $loaded   = $source !== '' && $document->loadXML($source, LIBXML_NONET | LIBXML_COMPACT);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
-        // Office files never carry a DTD, so one means somebody is trying something.
+        // Look again, because the text can be in an encoding in which the check above sees nothing.
         if (!$loaded || $document->doctype !== null) {
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_DAMAGED');
         }
@@ -80,12 +106,17 @@ final class Package
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_TOO_LARGE');
         }
 
-        $data = stream_get_contents($stream, $limit + 1);
+        // PHP warns about a damaged file; the check of the length below handles that.
+        $data = @stream_get_contents($stream, $limit + 1);
         fclose($stream);
         $this->read += \strlen((string) $data);
 
         if ($data === false || \strlen($data) > $limit || $this->read > self::MAX_TOTAL) {
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_TOO_LARGE');
+        }
+
+        if (\strlen($data) !== $stat['size']) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_DAMAGED');
         }
 
         return $data;

@@ -108,7 +108,7 @@ final class DocxConverter
         $outerBoxes   = $this->textBoxes;
         $this->textBoxes = [];
         $html         = '';
-        $this->inline($node, $html, $style['format']);
+        $this->inline($node, $html, $style['level'] === null ? $style['format'] : self::headingFormat($style['format']));
         $boxes           = $this->textBoxes;
         $this->textBoxes = $outerBoxes;
 
@@ -416,7 +416,7 @@ final class DocxConverter
 
             foreach ($this->unwrap($row, 'tc') as $cell) {
                 $properties = $this->child($cell, 'tcPr');
-                $span       = max(1, (int) $this->value($this->child($properties, 'gridSpan')));
+                $span       = max(1, min(1000, (int) $this->value($this->child($properties, 'gridSpan'))));
                 $merge      = $this->child($properties, 'vMerge');
 
                 if ($merge && $this->value($merge) !== 'restart' && isset($open[$column])) {
@@ -528,7 +528,7 @@ final class DocxConverter
                 'parent' => $this->value($this->child($node, 'basedOn')),
                 'level'  => $level,
                 'toc'    => preg_match('/^(toc [1-9]|toc heading)$/', $name) === 1,
-                'quote'  => \in_array($name, ['quote', 'intense quote', 'block text'], true),
+                'quote'  => \in_array($name, ['quote', 'intense quote', 'block text', 'block quotation', 'quotations'], true),
                 'align'  => $this->value($this->child($paragraph, 'jc')),
                 'format' => $properties ? $this->format($properties) : [],
                 'list'   => $number ? [
@@ -562,6 +562,18 @@ final class DocxConverter
         }
 
         return $result;
+    }
+
+    /**
+     * The template of the site decides what a heading looks like.
+     *
+     * @param array<string, bool> $format
+     *
+     * @return array<string, bool>
+     */
+    private static function headingFormat(array $format): array
+    {
+        return array_intersect_key($format, ['hidden' => true]);
     }
 
     /** @return array<string, bool> */
@@ -639,10 +651,14 @@ final class DocxConverter
         }
     }
 
-    /** @return \DOMElement[] */
-    private function children(\DOMElement $parent): array
+    /** @return \Generator<int, \DOMElement> One by one, because a list of all of them takes a lot of memory. */
+    private function children(\DOMElement $parent): \Generator
     {
-        return array_filter(iterator_to_array($parent->childNodes), static fn ($node) => $node instanceof \DOMElement);
+        for ($node = $parent->firstChild; $node; $node = $node->nextSibling) {
+            if ($node instanceof \DOMElement) {
+                yield $node;
+            }
+        }
     }
 
     private function child(?\DOMElement $parent, string $name): ?\DOMElement

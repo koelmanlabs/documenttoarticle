@@ -26,6 +26,7 @@ final class DocumentConverter
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_NOT_A_DOCUMENT');
         }
 
+        $result->hasMacros = $package->hasMacros();
         $result->takeTitle();
 
         return $result;
