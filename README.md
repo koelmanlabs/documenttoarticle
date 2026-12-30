@@ -36,6 +36,7 @@ Een .md-bestand bevat zelf meestal geen afbeeldingen, het verwijst ernaar.
 ## Wat niet
 
 - Bijgesneden foto's worden ook op de site bijgesneden, maar alleen JPG en PNG. GIF, WebP, foto's boven 40 megapixel en JPG's met een draai-instelling komen in hun geheel mee, dus ook het verborgen deel. Dat geldt ook als GD op de server ontbreekt.
+- Staat in een foto geen resolutie, dan kan het bijsnijden bij OpenOffice en LibreOffice een paar procent afwijken.
 - Oude .doc-bestanden: sla ze eerst op als .docx of .odt.
 - Documenten met een wachtwoord.
 - Grafieken, SmartArt en afbeeldingen die een browser niet kan tonen (zoals EMF). Hun plek is in de tekst gemarkeerd; upload daar een schermafbeelding.
