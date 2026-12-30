@@ -8,6 +8,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
 use Joomla\CMS\Router\Route;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionException;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
 
 final class ImportController extends BaseController
 {
@@ -53,6 +54,14 @@ final class ImportController extends BaseController
             $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_MACROS_SKIPPED'), 'warning');
         }
 
+        if ($missing = $model->getMissingImages()) {
+            $this->app->enqueueMessage(Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_MISSING', \count($missing), self::names($missing)), 'warning');
+        }
+
+        if ($hosts = $model->getImageHosts()) {
+            $this->app->enqueueMessage(Text::sprintf('COM_DOCUMENTTOARTICLE_IMAGES_ELSEWHERE', self::names($hosts)), 'warning');
+        }
+
         if ($model->hasTags()) {
             $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_TAGS_FOUND'), 'warning');
         }
@@ -60,5 +69,12 @@ final class ImportController extends BaseController
         if ($skipped = $model->getSkippedImages()) {
             $this->app->enqueueMessage(Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_SKIPPED', $skipped), 'warning');
         }
+    }
+
+    /** @param string[] $names */
+    private static function names(array $names): string
+    {
+        // Joomla shows messages as HTML.
+        return implode(', ', array_map(Result::escape(...), \array_slice($names, 0, 10))) . (\count($names) > 10 ? ', …' : '');
     }
 }

@@ -27,6 +27,12 @@ final class Result
 
     public bool $hasMacros = false;
 
+    /** @var string[] Names of images that the document only refers to. */
+    public array $missingImages = [];
+
+    /** @var string[] The other websites that images come from. */
+    public array $imageHosts = [];
+
     /** @var array<int, array{data: string, extension: string}> */
     public array $images = [];
 
@@ -94,6 +100,17 @@ final class Result
     public function paragraph(string $html, string $align = '', bool $quote = false): void
     {
         $this->add(['type' => $quote ? 'quote' : 'paragraph', 'align' => $align, 'html' => $html]);
+    }
+
+    /** Text in which every space and line end counts. */
+    public function code(string $text): void
+    {
+        $this->add(['type' => 'code', 'html' => '<pre><code>' . self::text(rtrim($text)) . '</code></pre>']);
+    }
+
+    public function rule(): void
+    {
+        $this->add(['type' => 'rule', 'html' => '<hr>']);
     }
 
     /** Items with the same list name are numbered on, also when there is other text in between. */
@@ -183,6 +200,23 @@ final class Result
             . ' width="' . $width . '" height="' . $height . '" loading="lazy">';
     }
 
+    /** An image on another website stays there. The server does not fetch it, because the address can be anything. */
+    public function remoteImage(string $address, string $alt): string
+    {
+        $this->imageHosts[] = (string) parse_url($address, PHP_URL_HOST) ?: $address;
+
+        return '<img src="' . self::escape($address) . '" alt="' . self::escape(trim($alt)) . '" loading="lazy">';
+    }
+
+    /** Marks the place of an image that is only on the computer of the writer, so that somebody can put it there. */
+    public function missingImage(string $name, string $alt): string
+    {
+        $name                  = mb_substr($name, 0, 100) ?: '?';
+        $this->missingImages[] = $name;
+
+        return '<span data-document-image="' . self::escape($name) . '">[' . self::text(trim($alt . ' (' . $name . ')')) . ']</span>';
+    }
+
     /** Takes the blocks of another result as the content of a table cell. */
     public function cell(callable $fill): string
     {
@@ -211,6 +245,19 @@ final class Result
                 $this->title = trim(html_entity_decode(strip_tags(str_replace('<br>', ' ', $block['html'])), ENT_QUOTES, 'UTF-8'));
                 unset($this->blocks[$index]);
                 $this->blocks = array_values($this->blocks);
+
+                // Without other headings of the first level, the second level becomes the first.
+                $levels = array_column(array_filter($this->blocks, static fn ($other) => $other['type'] === 'heading'), 'level');
+
+                if ($block['level'] === 1 && $levels && min($levels) > 1) {
+                    foreach ($this->blocks as &$other) {
+                        if ($other['type'] === 'heading') {
+                            $other['level']--;
+                        }
+                    }
+
+                    unset($other);
+                }
             }
 
             return;
@@ -236,7 +283,7 @@ final class Result
         $items = [];
 
         foreach ($blocks as $block) {
-            if (!self::hasContent($block['html'])) {
+            if ($block['type'] !== 'rule' && !self::hasContent($block['html'])) {
                 continue;
             }
 
@@ -257,10 +304,17 @@ final class Result
                     break;
 
                 case 'quote':
-                    $html .= "<blockquote><p>$text</p></blockquote>\n";
+                    // Paragraphs that follow each other are one quote.
+                    if (str_ends_with($html, "</blockquote>\n")) {
+                        $html = substr($html, 0, -\strlen("</blockquote>\n")) . "\n<p>$text</p></blockquote>\n";
+                    } else {
+                        $html .= "<blockquote><p>$text</p></blockquote>\n";
+                    }
                     break;
 
                 case 'table':
+                case 'code':
+                case 'rule':
                     $html .= $block['html'] . "\n";
                     break;
 

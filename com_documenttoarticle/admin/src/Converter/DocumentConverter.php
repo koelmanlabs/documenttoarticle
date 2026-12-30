@@ -7,8 +7,17 @@ namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Converter;
 /** Finds out what kind of document a file is, and converts it. */
 final class DocumentConverter
 {
-    public static function convert(string $path): Result
+    /** @param string $name The name that the user gave the file. */
+    public static function convert(string $path, string $name = ''): Result
     {
+        // Markdown is plain text, so only the name tells that it is.
+        if (preg_match('/\.(md|markdown)$/i', $name ?: $path)) {
+            $result = (new MarkdownConverter())->convert((string) file_get_contents($path));
+            $result->takeTitle();
+
+            return $result;
+        }
+
         $start = (string) file_get_contents($path, false, null, 0, 8);
 
         // The format of Word before 2007, which is also how Word stores documents with a password.

@@ -30,6 +30,12 @@ final class ImportModel extends FormModel
 
     private bool $hasTags = false;
 
+    /** @var string[] */
+    private array $missingImages = [];
+
+    /** @var string[] */
+    private array $imageHosts = [];
+
     public function getForm($data = [], $loadData = true): Form|bool
     {
         return $this->loadForm('com_documenttoarticle.import', 'import', ['control' => 'jform', 'load_data' => $loadData]);
@@ -48,6 +54,18 @@ final class ImportModel extends FormModel
     public function hasMacros(): bool
     {
         return $this->hasMacros;
+    }
+
+    /** @return string[] */
+    public function getMissingImages(): array
+    {
+        return $this->missingImages;
+    }
+
+    /** @return string[] */
+    public function getImageHosts(): array
+    {
+        return $this->imageHosts;
     }
 
     /** Whether the text has something like {loadposition x}, which a plugin of the site can act on. */
@@ -76,7 +94,7 @@ final class ImportModel extends FormModel
 
         $this->checkUpload($file);
 
-        $result = DocumentConverter::convert($file['tmp_name']);
+        $result = DocumentConverter::convert($file['tmp_name'], (string) $file['name']);
         $html   = $result->html();
 
         if ($html === '' && $result->title === '') {
@@ -105,6 +123,8 @@ final class ImportModel extends FormModel
 
         $this->skippedImages = $result->skippedImages;
         $this->hasMacros     = $result->hasMacros;
+        $this->missingImages = array_values(array_unique($result->missingImages));
+        $this->imageHosts    = array_values(array_unique($result->imageHosts));
         $this->hasTags       = preg_match('/\{\/?[a-z][\w-]*(\s[^{}]*)?\}/i', strip_tags($html)) === 1;
 
         return $id;

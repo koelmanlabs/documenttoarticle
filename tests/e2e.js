@@ -82,6 +82,22 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   const image = (await text(admin)).match(/src="([^"#]+\.png)/);
   ok('nothing hidden in the image', image && !(await (await admin.request.get(base + '/' + image[1])).body()).includes('<?php'), await text(admin));
 
+  // Markdown: images on the web stay linked, images on the computer of the writer get a marked place.
+  await send(admin, 'md/rijk.md');
+  const markdown = await text(admin);
+  ok('markdown opens the article', admin.url().includes('layout=edit') && await admin.inputValue('#jform_title') === 'Handleiding voor de moestuin', admin.url());
+  ok('markdown content', ['<h2>Stappen</h2>', '<ol start="3">', '<pre><code>', 'href="https://example.org/?a=1&amp;b=2"', '<img src="https://example.org/foto.jpg" alt="Foto"', '<span data-document-image="plan tuin.png">'].every(part => markdown.includes(part)), markdown);
+  ok('markdown has nothing dangerous', !/<script|javascript:|onclick|<img[^>]*onerror|\[\[document/i.test(markdown), markdown);
+  ok('markdown messages', /plan tuin\.png/.test(await message(admin)) && /example\.org/.test(await message(admin)), await message(admin));
+  await admin.waitForTimeout(1500);
+  await admin.screenshot({ path: shots + '/markdown.png' });
+  await send(admin, { name: 'latin.md', mimeType: 'text/plain', buffer: Buffer.from('# Caf\xe9\n\nVoil\xe0 <img src="<b>x</b>">', 'latin1') });
+  ok('other encoding', await admin.inputValue('#jform_title') === 'Café' && (await text(admin)).includes('Voilà'), await text(admin));
+  await send(admin, { name: 'photo.md', mimeType: 'text/plain', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 0]) });
+  ok('other file with the name .md refused', /not a text document|geen tekstdocument/.test(await message(admin)), await message(admin));
+  await send(admin, 'md/lt.md');
+  ok('endless markdown refused', /too long|te lang/.test(await message(admin)), await message(admin));
+
   const carl = await login('carl', 1);
   await open(carl);
   ok('manager without permission is refused', !(await carl.$('#jform_document')));

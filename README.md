@@ -1,11 +1,11 @@
 # Document To Article
 
-Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt) omzet naar een Joomla-artikel, met foto's.
+Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), of een Markdown-bestand (.md) omzet naar een Joomla-artikel, met foto's.
 
 ## Gebruik
 
 1. Installeer `com_documenttoarticle.zip` via Systeem > Installeren > Extensies.
-2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm of .odt) en een categorie.
+2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt of .md) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
 
 ## Wat komt mee
@@ -16,7 +16,19 @@ Lettertypes, kleuren en kolommen neemt de extensie met opzet niet over: het arti
 
 Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels worden verkleind. Map en breedte staan onder Opties.
 
+## Markdown
+
+Een .md-bestand bevat zelf meestal geen afbeeldingen, het verwijst ernaar.
+
+- Een afbeelding met een webadres blijft gelinkt in het artikel. De server haalt die nooit zelf op. De extensie noemt de websites, omdat die kunnen zien wie de pagina bekijkt en de afbeelding kunnen weghalen.
+- Een afbeelding op de computer van de schrijver ontbreekt. De plek is in de tekst gemarkeerd als [omschrijving (bestand.jpg)].
+- HTML in het bestand wordt nooit overgenomen: alleen de tekst en bekende opmaak blijven staan.
+- Links naar andere bestanden, zoals `docs/uitleg.md`, worden gewone tekst.
+- De instellingen boven aan het bestand (front matter) vallen weg; alleen de titel wordt gebruikt.
+
 ## Wat niet
+
+- Bijgesneden foto's in Word komen in hun geheel mee, ook het deel dat Word verborg.
 
 - Oude .doc-bestanden: sla ze eerst op als .docx of .odt.
 - Documenten met een wachtwoord.
@@ -34,7 +46,11 @@ Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels
 
 Dit is geen virusscanner. Het document zelf wordt niet bewaard op de site.
 
-## Waarom geen bestaand pakket
+## Pakketten van anderen
+
+Voor Markdown zit [Parsedown 1.8.0](https://github.com/erusev/parsedown) (MIT-licentie) erin: één bestand, onderhouden, met een eigen namespace zodat het andere extensies niet in de weg zit. Wat Parsedown maakt, gaat door dezelfde strenge opbouw als Word en LibreOffice.
+
+## Waarom geen bestaand pakket voor Word en LibreOffice
 
 Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn niet naast deze omzetter gedraaid.
 
