@@ -86,6 +86,7 @@ final class OdtConverter
 
                 case 'frame':
                 case 'g':
+                case 'custom-shape':
                     // Pictures that are anchored to a page instead of to a paragraph.
                     [$html, $boxes] = $this->capture(fn (string &$html) => $this->drawing($node, $html));
                     $this->result->paragraph($html);

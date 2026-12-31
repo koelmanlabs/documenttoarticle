@@ -2,7 +2,7 @@
  * Makes a zip archive without compression.
  *
  * @copyright  (C) 2026 Koelmanlabs
- * @license    GNU General Public License version 2 or later
+ * @license    GNU General Public License version 3 or later
  */
 
 const table = Uint32Array.from({ length: 256 }, (_, value) => {

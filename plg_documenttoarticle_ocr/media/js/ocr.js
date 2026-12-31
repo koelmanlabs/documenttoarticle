@@ -5,7 +5,7 @@
  * finds the paragraphs, headings, lists and tables in it.
  *
  * @copyright  (C) 2026 Koelmanlabs
- * @license    GNU General Public License version 2 or later
+ * @license    GNU General Public License version 3 or later
  */
 
 const version = new URL(import.meta.url).search;

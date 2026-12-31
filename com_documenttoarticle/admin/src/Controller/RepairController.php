@@ -29,7 +29,7 @@ final class RepairController extends BaseController
 
             return;
         } catch (\RuntimeException $exception) {
-            $this->setMessage($exception->getMessage(), 'error');
+            $this->setMessage(Result::escape($exception->getMessage()), 'error');
 
             return;
         }

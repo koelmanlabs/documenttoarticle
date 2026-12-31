@@ -5,6 +5,7 @@ namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Helper;
 \defined('_JEXEC') or die;
 
 use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\Filesystem\Folder;
 use Joomla\Filesystem\Path;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionException;
@@ -75,7 +76,7 @@ final class ImageStorage
         $large = $width > 0 && $size[0] > $width;
 
         if (
-            (!$large && !$crop) || $size[0] * $size[1] > self::MAX_PIXELS
+            (!$large && !$crop) || $size[0] * $size[1] > self::MAX_PIXELS || !self::fits($size[0] * $size[1])
             || !\in_array($extension, ['jpg', 'png'], true) || !\function_exists('imagecreatefromstring')
         ) {
             return $data;
@@ -107,6 +108,14 @@ final class ImageStorage
 
         // A picture that is cut must stay so, because what was cut off may not be meant for others.
         return $changed !== '' && ($cut || \strlen($changed) < \strlen($data)) ? $changed : $data;
+    }
+
+    /** Whether there is memory for a picture and a changed copy of it. Without, PHP would stop halfway. */
+    private static function fits(int $pixels): bool
+    {
+        $limit = (int) HTMLHelper::_('number.bytes', (string) \ini_get('memory_limit'), '');
+
+        return $limit <= 0 || memory_get_usage(true) + $pixels * 10 < $limit;
     }
 
     /** @param array<string, mixed> $crop How much to take from each side: a part of the picture, or a number of inches. */

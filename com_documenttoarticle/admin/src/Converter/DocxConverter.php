@@ -308,6 +308,14 @@ final class DocxConverter
                     $html .= ' ';
                     break;
 
+                case 'ptab':
+                    $html .= ' ';
+                    break;
+
+                case 'sym':
+                    $html .= Result::format(stripos($this->attribute($node, 'font'), 'wingdings') === 0 ? self::symbol($this->attribute($node, 'char')) : '', $format);
+                    break;
+
                 case 'noBreakHyphen':
                     $html .= '‑';
                     break;
@@ -340,6 +348,15 @@ final class DocxConverter
                     break;
             }
         }
+    }
+
+    /** Word stores signs from fonts like Wingdings by their place in the font. These are the ones that people use most. */
+    private static function symbol(string $code): string
+    {
+        return [
+            'A8' => '☐', '6F' => '☐', '71' => '☐', 'FE' => '☑', 'FD' => '☒', 'FC' => '✓', 'FB' => '✗', 'E0' => '→', 'DF' => '←', 'E1' => '↑', 'E2' => '↓',
+            'B7' => '•', 'A7' => '▪', '6E' => '■', '6C' => '●', '4A' => '☺', '4C' => '☹', '28' => '☎', '2A' => '✉',
+        ][substr(strtoupper($code), -2)] ?? '';
     }
 
     private function fieldCharacter(string $type, string &$html): void

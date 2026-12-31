@@ -10,7 +10,7 @@
  *   object  { x0, y0, x1, y1, image, alt } a picture
  *
  * @copyright  (C) 2026 Koelmanlabs
- * @license    GNU General Public License version 2 or later
+ * @license    GNU General Public License version 3 or later
  */
 
 const BULLET = /^([•◦▪▫‣⁃●○■□◆◇►▶➢➤✓✔·∙\uF000-\uF0FF]|[-–—*o§](?=\s|$))\s*/u;

@@ -2,7 +2,7 @@
  * Puts the content of a document in the editor from which this window was opened.
  *
  * @copyright  (C) 2026 Koelmanlabs
- * @license    GNU General Public License version 2 or later
+ * @license    GNU General Public License version 3 or later
  */
 
 const { isPdf, readPdf, explain, say } = await import('./pdf-file.js' + new URL(import.meta.url).search);

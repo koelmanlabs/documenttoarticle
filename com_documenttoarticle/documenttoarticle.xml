@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension type="component" method="upgrade">
 	<name>com_documenttoarticle</name>
-	<version>0.8.1</version>
+	<version>1.0.0-rc1</version>
 	<creationDate>2026-12</creationDate>
 	<author>Koelmanlabs</author>
 	<copyright>(C) 2026 Koelmanlabs</copyright>
-	<license>GNU General Public License version 2 or later</license>
+	<license>GNU General Public License version 3 or later</license>
 	<description>COM_DOCUMENTTOARTICLE_DESCRIPTION</description>
 	<namespace path="src">Koelmanlabs\Component\Documenttoarticle</namespace>
 	<scriptfile>script.php</scriptfile>

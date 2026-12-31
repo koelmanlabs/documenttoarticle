@@ -2,7 +2,7 @@
  * Reads a PDF in the browser, and makes a file of what is in it to send instead of the PDF itself.
  *
  * @copyright  (C) 2026 Koelmanlabs
- * @license    GNU General Public License version 2 or later
+ * @license    GNU General Public License version 3 or later
  */
 
 const version = new URL(import.meta.url).search;

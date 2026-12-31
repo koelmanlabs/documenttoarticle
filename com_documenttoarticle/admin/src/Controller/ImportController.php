@@ -37,7 +37,7 @@ final class ImportController extends BaseController
 
             return;
         } catch (\RuntimeException $exception) {
-            $this->setRedirect($back, $exception->getMessage(), 'error');
+            $this->setRedirect($back, Result::escape($exception->getMessage()), 'error');
 
             return;
         }

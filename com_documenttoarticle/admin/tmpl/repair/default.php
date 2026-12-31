@@ -30,6 +30,14 @@ $this->getDocument()->getWebAssetManager()->useScript('core')->useScript('keepal
       });
     });
     JS
+)->addInlineStyle(
+    // On a phone the cells come below each other.
+    '@media (max-width: 767px) {
+        #document-images thead { display: none; }
+        #document-images tbody, #document-images tr, #document-images th, #document-images td { display: block; }
+        #document-images tr { padding: .75rem 0; border-bottom: 1px solid var(--border-color, #dee2e6); }
+        #document-images th, #document-images td { padding: .25rem 0; border: 0; }
+    }'
 );
 ?>
 <div class="main-card p-4">
@@ -45,7 +53,7 @@ $this->getDocument()->getWebAssetManager()->useScript('core')->useScript('keepal
 				<input class="form-control" type="file" id="files" name="files[]" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
 				<div class="form-text"><?php echo Text::sprintf('COM_DOCUMENTTOARTICLE_REPAIR_MANY_DESC', max(1, (int) ini_get('max_file_uploads'))); ?></div>
 			</div>
-			<table class="table">
+			<table class="table" id="document-images">
 				<caption class="visually-hidden"><?php echo Text::_('COM_DOCUMENTTOARTICLE_REPAIR'); ?></caption>
 				<thead>
 					<tr>

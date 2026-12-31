@@ -2,10 +2,11 @@
  * Reads a PDF before the form is sent.
  *
  * @copyright  (C) 2026 Koelmanlabs
- * @license    GNU General Public License version 2 or later
+ * @license    GNU General Public License version 3 or later
  */
 
-const { isPdf, readPdf, explain } = await import('./pdf-file.js' + new URL(import.meta.url).search);
+const { isPdf, readPdf, explain, say } = await import('./pdf-file.js' + new URL(import.meta.url).search);
+const { limit } = Joomla.getOptions('com_documenttoarticle');
 const form = document.getElementById('document-form');
 const field = document.getElementById('jform_document');
 const status = document.getElementById('document-status');
@@ -20,18 +21,36 @@ field.addEventListener('change', async () => {
 form.addEventListener('submit', async event => {
   const file = field.files[0];
 
-  if (event.defaultPrevented || !file || (file !== pdf && !/\.pdf$/i.test(file.name))) {
+  if (event.defaultPrevented || !file) {
+    return;
+  }
+
+  // Twice on the button would make two articles.
+  if (form.dataset.busy) {
+    event.preventDefault();
+
+    return;
+  }
+
+  const button = form.querySelector('button[type=submit]');
+
+  if (file !== pdf && !/\.pdf$/i.test(file.name)) {
+    // The server throws everything away when a file is too large, and then cannot tell what is wrong.
+    if (limit && file.size > limit) {
+      event.preventDefault();
+      Joomla.renderMessages({ error: [say('ERROR_UPLOAD_SIZE')] });
+
+      return;
+    }
+
+    form.dataset.busy = '1';
+    button.disabled = true;
+
     return;
   }
 
   event.preventDefault();
-
-  if (form.dataset.busy) {
-    return;
-  }
-
   form.dataset.busy = '1';
-  const button = form.querySelector('button[type=submit]');
   button.disabled = true;
 
   try {

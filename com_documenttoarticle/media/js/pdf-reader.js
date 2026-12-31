@@ -3,7 +3,7 @@
  * pictures do, in a small zip archive that the server handles as strictly as every other document.
  *
  * @copyright  (C) 2026 Koelmanlabs
- * @license    GNU General Public License version 2 or later
+ * @license    GNU General Public License version 3 or later
  */
 
 // With the version behind the names, a browser does not mix files of an old and a new version.

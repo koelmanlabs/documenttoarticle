@@ -4,10 +4,12 @@ Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenO
 
 ## Gebruik
 
-1. Installeer `pkg_documenttoarticle.zip` via Systeem > Installeren > Extensies. Versies tot en met 0.6.0 werk je op dezelfde manier bij.
+1. Installeer `pkg_documenttoarticle.zip` via Systeem > Installeren > Extensies. Bijwerken gaat op dezelfde manier.
 2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf, .xlsx, .xlsm, .ods, .csv of .md) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
 4. Is er iets met de afbeeldingen, dan zie je eerst het scherm Afbeeldingen nakijken.
+
+Super Users en Administrators kunnen de extensie meteen gebruiken. Geef andere groepen, zoals Managers, het recht Beheertoegang bij Opties > Rechten.
 
 ## Invoegen in een bestaand artikel
 
@@ -51,7 +53,7 @@ Een pdf legt alleen vast welke letters waar op de bladzijde staan. De extensie l
 - Grafieken en tekeningen komen als afbeelding mee.
 - **Scans** hebben geen tekst. Zonder de losse uitbreiding voor tekstherkenning (zie hieronder) krijg je een melding als de hele pdf uit scans bestaat. Zijn het enkele pagina's, dan komen die als afbeelding in het artikel. Hetzelfde geldt voor pagina's met lettertypes die niet vertellen welke letters ze tonen.
 - Een pdf met een wachtwoord en een pdf van meer dan 1000 bladzijden worden geweigerd.
-- Er is een recente browser met JavaScript nodig. Getest in Chromium, nog niet in Firefox of Safari.
+- Er is een recente browser met JavaScript nodig. Getest in Chromium en Firefox 162, niet in Safari.
 
 ## Tekstherkenning voor scans (losse uitbreiding)
 
@@ -119,7 +121,13 @@ Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn 
 
 ## Vereisten
 
-Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom.
+Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom. Met gd worden grote foto's verkleind en bijgesneden; is er te weinig geheugen voor een foto, dan komt die in de oorspronkelijke maat mee.
+
+Versie 1.0.0-rc1 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
+
+## Licentie
+
+GPL versie 3 of later, zie [LICENSE](LICENSE). De meegeleverde pakketten houden hun eigen licentie.
 
 ## Bouwen en testen
 
