@@ -49,6 +49,9 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await convert('pdf/mixed-scan.pdf');
   ok('photos stay photos', ((await text()).match(/src="images\/documents\//g) || []).length === 2 && (await text()).includes('<li>Touwtrekken</li>'), await text());
 
+  await convert('pdf/tabel-scan.pdf');
+  ok('tables without lines', ((await text()).match(/<table/g) || []).length === 2 && (await text()).includes('<td>Den Helder</td>') && (await text()).includes('starten we om negen uur.</p>'), await text());
+
   await convert('pdf/empty-scan.pdf');
   ok('nothing to recognise', /No text was found|geen tekst gevonden/.test(await message()), await message());
   ok('nothing from elsewhere', elsewhere.length === 0, elsewhere.join());

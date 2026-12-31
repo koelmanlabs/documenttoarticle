@@ -60,7 +60,7 @@ Een pdf legt alleen vast welke letters waar op de bladzijde staan. De extensie l
 - **De scan wordt in je eigen browser gelezen** en gaat zelf niet naar de server. Er wordt ook niets van andere websites opgehaald. De herkende tekst en de foto's uit de scan gaan wel naar je site.
 - Per pagina duurt het een paar seconden, op een oudere computer langer.
 - Koppen, alinea's, kolommen, lijsten en foto's worden herkend. Een scheve, gekantelde of omgekeerde pagina wordt eerst rechtgezet.
-- Een tabel wordt alleen een tabel als er lijnen omheen staan. Zonder lijnen komt elke rij als gewone tekst in het artikel.
+- Tabellen met lijnen komen mee. Zonder lijnen lukt het vanaf drie rijen, als de kolommen recht onder elkaar staan; anders komt elke rij als gewone tekst in het artikel.
 - Vet, cursief en links gaan verloren. Een kop die nauwelijks groter is dan de tekst, wordt een gewone alinea.
 - Een pagina die niet goed te lezen is, zoals soms een inhoudsopgave, komt als afbeelding in het artikel.
 - **Lees het resultaat altijd na.** Letters en cijfers kunnen verkeerd zijn; na het omzetten staat er welke pagina's herkend zijn. Handschrift werkt niet.
@@ -68,7 +68,7 @@ Een pdf legt alleen vast welke letters waar op de bladzijde staan. De extensie l
 
 De plugin bevat [Tesseract.js 7.0.0](https://github.com/naptha/tesseract.js) (Apache-2.0) en taalbestanden van [Tesseract](https://github.com/tesseract-ocr/tessdata_best) (Apache-2.0) uit de npm-pakketten `@tesseract.js-data/nld` en `eng`. Samen valt de plugin onder GPL 3 of later.
 
-Getest met zelfgemaakte scans: uitgeprinte pagina's zijn nagebootst met ruis, schaduw, scheefstand en lage scherpte. Er is niet getest met papier uit een echte scanner. `tests/ocr.js` test de plugin op een site.
+Getest met zelfgemaakte scans: uitgeprinte pagina's zijn nagebootst met ruis, schaduw, scheefstand en lage scherpte. Er is niet getest met papier uit een echte scanner. Firefox 162 gaf voor gewone pdf's, scans en invoegen hetzelfde artikel als Chromium; Safari is niet getest. `tests/ocr.js` test de plugin op een site.
 
 ## Markdown
 

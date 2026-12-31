@@ -2,7 +2,7 @@
 <extension type="package" method="upgrade">
 	<name>Document To Article</name>
 	<packagename>documenttoarticle</packagename>
-	<version>0.8.0</version>
+	<version>0.8.1</version>
 	<creationDate>2026-12</creationDate>
 	<author>Koelmanlabs</author>
 	<copyright>(C) 2026 Koelmanlabs</copyright>

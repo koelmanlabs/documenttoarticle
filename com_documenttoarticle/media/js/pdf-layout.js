@@ -470,6 +470,105 @@ function looseTable(lines, start) {
   };
 }
 
+/**
+ * Tables without lines in a scan. There the place of every word is known, but the space between two columns can be hardly
+ * wider than a space in a sentence. What gives a table away is that the words below each other start or end at one place.
+ */
+function alignedTable(lines, start) {
+  let best = null;
+  const taken = [];
+
+  for (let i = start; i < Math.min(lines.length, start + 80); i++) {
+    const line = lines[i];
+    const before = lines[i - 1];
+
+    if (
+      !line.pieces.length || line.pieces.some(piece => piece.image || !piece.recognised) || BULLET.test(line.text) || NUMBER.test(line.text) || LEADERS.test(line.text)
+      || (i > start && line.y - before.y > line.size * 3.2) || Math.abs(line.size - lines[start].size) > line.size * 0.25
+    ) {
+      break;
+    }
+
+    taken.push(line);
+    const columns = [];
+
+    for (const piece of taken.flatMap(one => one.pieces).sort(by('x0'))) {
+      const last = columns.at(-1);
+
+      if (last && piece.x0 < last.x1 + line.size * 0.3) {
+        last.x1 = Math.max(last.x1, piece.x1);
+      } else {
+        columns.push({ x0: piece.x0, x1: piece.x1 });
+      }
+    }
+
+    if (columns.length < 2) {
+      break;
+    }
+
+    if (taken.length > 2) {
+      const rows = taken.map(one => columns.map(column => one.pieces.filter(piece => piece.x0 >= column.x0 && piece.x1 <= column.x1)));
+
+      if (rows.every((row, index) => isRow(row, index, line.size)) && columns.every((_, index) => isColumn(rows, index, line.size))) {
+        best = { rows, end: i };
+      }
+    }
+  }
+
+  if (!best) {
+    return null;
+  }
+
+  const rows = [];
+
+  best.rows.forEach((row, index) => {
+    const line = taken[index];
+
+    // The rest of a cell that is more than one line high.
+    if (!row[0].length && rows.length && line.y - taken[index - 1].y < line.size * 1.5) {
+      row.forEach((cell, column) => {
+        if (cell.length) {
+          rows.at(-1)[column].push({ pieces: cell, text: '' });
+        }
+      });
+    } else {
+      rows.push(row.map(cell => cell.length ? [{ pieces: cell, text: '' }] : []));
+    }
+  });
+
+  return rows.length > 2 ? { rows, end: best.end } : null;
+}
+
+/** Whether a line can be a row, and not the text above or below the table. */
+function isRow(row, index, size) {
+  const cells = row.filter(cell => cell.length);
+
+  if (cells.length < 2) {
+    return index > 0 && !row[0].length;
+  }
+
+  return cells.some((cell, column) => column && cell[0].x0 - cells[column - 1].at(-1).x1 > size * 0.42);
+}
+
+/** Whether the words of a column stand straight below each other, with the head of the column as the only exception. */
+function isColumn(rows, index, size) {
+  const cells = rows.map(row => row[index]).filter(cell => cell.length).map(cell => [cell[0].x0, cell.at(-1).x1]);
+
+  if (cells.length < Math.max(3, rows.length * 0.5)) {
+    return false;
+  }
+
+  const places = [cells.map(cell => cell[0]), cells.map(cell => cell[1]), cells.map(cell => (cell[0] + cell[1]) / 2)];
+  const straight = Math.max(...places.map(all => all.filter(x => Math.abs(x - median(all)) < size * 0.35).length));
+  const gaps = index ? rows.filter(row => row[index].length).map(row => {
+    const before = row.slice(0, index).filter(cell => cell.length).at(-1);
+
+    return before ? row[index][0].x0 - before.at(-1).x1 : Infinity;
+  }) : [];
+
+  return straight >= Math.max(3, cells.length * 0.75, cells.length < 6 ? cells.length - 1 : 0) && (!index || median(gaps) > size * 0.8);
+}
+
 function tableBlock(piece, words) {
   const { table } = piece;
   const rows = Array.from({ length: table.rows }, () => []);
@@ -552,8 +651,8 @@ function toBlocks(pieces, context) {
 
     const heading = headingLevel(line, context);
 
-    if (!heading && segments(line).length > 1) {
-      const table = looseTable(lines, i);
+    if (!heading) {
+      const table = alignedTable(lines, i) || (segments(line).length > 1 ? looseTable(lines, i) : null);
 
       if (table) {
         close();
