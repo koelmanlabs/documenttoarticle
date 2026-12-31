@@ -27,6 +27,12 @@ final class Result
 
     public bool $hasMacros = false;
 
+    /** @var int[] Pages of a PDF that are only a picture. */
+    public array $scannedPages = [];
+
+    /** @var int[] Pages of a PDF that could not be read. */
+    public array $brokenPages = [];
+
     /** @var string[] Names of images that are not in the article. */
     public array $missingImages = [];
 
@@ -51,7 +57,7 @@ final class Result
     public static function escape(string $text): string
     {
         // Control characters are not allowed in HTML.
-        $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $text) ?? '';
+        $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]|\xEF\xBF[\xBE\xBF]/', '', $text) ?? '';
 
         return htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }

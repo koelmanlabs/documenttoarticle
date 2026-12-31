@@ -67,6 +67,10 @@ final class ImportController extends BaseController
             $this->app->enqueueMessage(Text::sprintf('COM_DOCUMENTTOARTICLE_IMAGES_ELSEWHERE', self::names($hosts)), 'warning');
         }
 
+        foreach (array_filter($model->getPages()) as $kind => $pages) {
+            $this->app->enqueueMessage(Text::sprintf('COM_DOCUMENTTOARTICLE_PAGES_' . strtoupper($kind), self::names(array_map(strval(...), $pages))), 'warning');
+        }
+
         if ($model->hasTags()) {
             $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_TAGS_FOUND'), 'warning');
         }

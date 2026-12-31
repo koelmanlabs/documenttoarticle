@@ -25,9 +25,16 @@ final class DocumentConverter
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_OLD_WORD');
         }
 
+        // Browsers read a PDF themselves, and send what is in it. A PDF gets here when that did not work.
+        if (str_starts_with($start, '%PDF')) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_PDF_BROWSER');
+        }
+
         $package = new Package($path);
 
-        if (str_starts_with((string) $package->text('mimetype'), 'application/vnd.oasis.opendocument.text')) {
+        if ($package->text('mimetype') === PdfConverter::MIMETYPE) {
+            $result = (new PdfConverter($package))->convert();
+        } elseif (str_starts_with((string) $package->text('mimetype'), 'application/vnd.oasis.opendocument.text')) {
             $result = (new OdtConverter($package))->convert();
         } elseif ($main = self::mainPart($package)) {
             $result = (new DocxConverter($package, $main))->convert();

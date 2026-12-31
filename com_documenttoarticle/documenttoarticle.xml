@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension type="component" method="upgrade">
 	<name>com_documenttoarticle</name>
-	<version>0.5.0</version>
+	<version>0.6.0</version>
 	<creationDate>2026-12</creationDate>
 	<author>Koelmanlabs</author>
 	<copyright>(C) 2026 Koelmanlabs</copyright>
@@ -9,6 +9,10 @@
 	<description>COM_DOCUMENTTOARTICLE_DESCRIPTION</description>
 	<namespace path="src">Koelmanlabs\Component\Documenttoarticle</namespace>
 	<scriptfile>script.php</scriptfile>
+	<media destination="com_documenttoarticle" folder="media">
+		<folder>js</folder>
+		<folder>vendor</folder>
+	</media>
 	<administration>
 		<menu link="option=com_documenttoarticle" img="class:file-import">COM_DOCUMENTTOARTICLE</menu>
 		<files folder="admin">

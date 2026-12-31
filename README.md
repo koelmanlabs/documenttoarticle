@@ -1,11 +1,11 @@
 # Document To Article
 
-Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), of een Markdown-bestand (.md) omzet naar een Joomla-artikel, met foto's.
+Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), een pdf of een Markdown-bestand (.md) omzet naar een Joomla-artikel, met foto's.
 
 ## Gebruik
 
 1. Installeer `com_documenttoarticle.zip` via Systeem > Installeren > Extensies.
-2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt of .md) en een categorie.
+2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf of .md) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
 4. Is er iets met de afbeeldingen, dan zie je eerst het scherm Afbeeldingen nakijken.
 
@@ -22,6 +22,17 @@ Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels
 Dit scherm toont afbeeldingen die ontbreken, waarvan het bestand weg is, of die van een andere website komen. Bij die laatste kijkt je eigen browser of ze laden; de server bezoekt nooit een adres uit een document.
 
 Kies de bestanden in één keer (ze vinden hun plek op naam) of per afbeelding. Ze komen op de goede plek in het artikel. Overslaan mag: het importscherm houdt een lijst bij van de laatste 20 artikelen waarin nog iets ontbreekt.
+
+## Pdf
+
+Een pdf legt alleen vast welke letters waar op de bladzijde staan. De extensie leidt koppen, alinea's, lijsten, tabellen, kolommen en voetnoten daaruit af. Dat gaat meestal goed, maar minder zeker dan bij Word. Heb je het Word-bestand nog, gebruik dan dat.
+
+- **De pdf wordt in je eigen browser gelezen** en gaat zelf niet naar de server. Alleen de tekst en de afbeeldingen gaan erheen, en die controleert de server net zo streng als andere bestanden.
+- Kop- en voetteksten, paginanummers en de inhoudsopgave vallen weg. Een watermerk dat schuin over de pagina staat ook.
+- Grafieken en tekeningen komen als afbeelding mee.
+- **Scans** hebben geen tekst. Bestaat de hele pdf uit scans, dan krijg je een melding. Zijn het enkele pagina's, dan komen die als afbeelding in het artikel. Hetzelfde geldt voor pagina's met lettertypes die niet vertellen welke letters ze tonen.
+- Een pdf met een wachtwoord en een pdf van meer dan 1000 bladzijden worden geweigerd.
+- Er is een recente browser met JavaScript nodig. Getest in Chromium, nog niet in Firefox of Safari.
 
 ## Markdown
 
@@ -57,6 +68,8 @@ Dit is geen virusscanner. Het document zelf wordt niet bewaard op de site.
 
 Voor Markdown zit [Parsedown 1.8.0](https://github.com/erusev/parsedown) (MIT-licentie) erin: één bestand, onderhouden, met een eigen namespace zodat het andere extensies niet in de weg zit. Wat Parsedown maakt, gaat door dezelfde strenge opbouw als Word en LibreOffice.
 
+Voor pdf zit [PDF.js 6.5.438](https://github.com/mozilla/pdf.js) van Mozilla erin (Apache-2.0), in `media/vendor/pdfjs`. Het zijn de bestanden uit het npm-pakket `pdfjs-dist` (map `legacy/build`), met `.js` in plaats van `.mjs` als extensie, omdat niet elke webserver `.mjs` goed doorgeeft. Apache-2.0 past bij GPL versie 3; samen valt het pakket daarom onder GPL 3 of later. Er is gekozen voor lezen in de browser omdat de server dan nooit een vreemde pdf hoeft te openen, en omdat PDF.js pagina's ook kan tekenen, wat voor grafieken en later voor scans nodig is.
+
 ## Waarom geen bestaand pakket voor Word en LibreOffice
 
 Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn niet naast deze omzetter gedraaid.
@@ -79,3 +92,5 @@ Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom.
 Getest met bestanden die LibreOffice 24.2 en Apache OpenOffice 4.1.17 zelf hebben gemaakt, met en zonder macro's en wachtwoord, en met ruim 170 voorbeelddocumenten van pandoc en mammoth.
 
 Ook getest met 152 openbare bestanden die Microsoft Word (2007 tot en met 2016 en nieuwer) zelf heeft opgeslagen: de testset van Apache POI en zeven documenten van SourceForge en een bibliotheek, waaronder een handleiding van 33 bladzijden. De tekst is per woord vergeleken met die van pandoc. De documenten zelf staan niet in deze repository.
+
+Pdf is getest met ruim 1.100 test-pdf's van PDF.js en Apache POI, waaronder expres beschadigde, en met pdf's die LibreOffice uit echte Word-documenten maakte. Van een handleiding van 33 bladzijden kwamen alle 31 koppen en 17 afbeeldingen hetzelfde over als uit het Word-bestand zelf.

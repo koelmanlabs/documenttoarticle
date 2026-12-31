@@ -152,6 +152,38 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await send(admin, 'md/lt.md');
   ok('endless markdown refused', /too long|te lang/.test(await message(admin)), await message(admin));
 
+  // PDF: read by the browser, which sends the content and not the PDF.
+  const pdf = async file => {
+    await open(admin);
+    await admin.setInputFiles('#jform_document', docs + '/' + file);
+    await admin.selectOption('#jform_catid', '2');
+    await admin.click('main button[type=submit]');
+    await admin.waitForFunction(() => document.querySelector('#jform_articletext, main tbody') || document.querySelector('joomla-alert'), null, { timeout: 60000 });
+    await admin.waitForLoadState('load');
+  };
+  await pdf('pdf/own/pandoc.pdf');
+  ok('pdf opens the article', admin.url().includes('layout=edit') && (await admin.inputValue('#jform_title')).startsWith('Zomerfeest van de vereniging'), await message(admin));
+  const read = await text(admin);
+  ok('pdf content', ['<strong>belangrijk</strong>', '<h2>Programma</h2>', '<li>Zaklopen</li>', '<td>Gast</td>', 'href="https://example.org/', '<li>Mail naar het bestuur.</li>'].every(part => read.includes(part)), read);
+  const drawn = [...read.matchAll(/src="(images\/documents\/[^"#]+)/g)].map(m => m[1]);
+  ok('pdf has two images', drawn.length === 2 && (await Promise.all(drawn.map(async one => (await admin.request.get(base + '/' + one)).ok()))).every(Boolean), drawn.join());
+  await admin.waitForTimeout(1500);
+  await admin.screenshot({ path: shots + '/pdf.png' });
+  await pdf('pdf/own/ramrod1.pdf');
+  ok('pdf tells which pages are pictures', /16, 17, 18, 19, 20/.test(await message(admin)), await message(admin));
+  for (const [file, expected] of [['pdf/scan.pdf', /probably is a scan|waarschijnlijk is het een scan/], ['pdf/password.pdf', /has a password|heeft een wachtwoord/], ['pdf/broken.pdf', /cannot be read|niet worden gelezen/]]) {
+    await pdf(file);
+    ok(file + ' refused', admin.url().includes('com_documenttoarticle') && expected.test(await message(admin)), await message(admin));
+    ok(file + ' can choose another file', await admin.isEnabled('main button[type=submit]'));
+  }
+  // What the browser sends can be forged.
+  await send(admin, 'pdf/forged.docx');
+  ok('forged images are missing', admin.url().includes('view=repair'), await message(admin));
+  await admin.click('main a.btn-secondary');
+  await admin.waitForSelector('#jform_title');
+  const forged2 = await text(admin);
+  ok('nothing strange from a forged file', !/<script|<img[^>]*onerror|javascript:|etc\/passwd"|<iframe/i.test(forged2) && forged2.includes('&lt;script&gt;'), forged2);
+
   const carl = await login('carl', 1);
   await open(carl);
   ok('manager without permission is refused', !(await carl.$('#jform_document')));

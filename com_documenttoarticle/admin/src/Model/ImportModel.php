@@ -23,6 +23,9 @@ final class ImportModel extends FormModel
 
     private bool $hasTags = false;
 
+    /** @var array{scanned: int[], broken: int[]} */
+    private array $pages = ['scanned' => [], 'broken' => []];
+
     /** @var string[] */
     private array $missingImages = [];
 
@@ -54,6 +57,12 @@ final class ImportModel extends FormModel
     public function getImageHosts(): array
     {
         return $this->imageHosts;
+    }
+
+    /** @return array{scanned: int[], broken: int[]} The pages of a PDF without text, and those that could not be read. */
+    public function getPages(): array
+    {
+        return $this->pages;
     }
 
     /** Whether the text has something like {loadposition x}, which a plugin of the site can act on. */
@@ -114,6 +123,7 @@ final class ImportModel extends FormModel
         }
 
         $this->hasMacros     = $result->hasMacros;
+        $this->pages         = ['scanned' => $result->scannedPages, 'broken' => $result->brokenPages];
         $this->missingImages = array_values(array_unique($result->missingImages));
         $this->imageHosts    = array_values(array_unique($result->imageHosts));
         $this->hasTags       = preg_match('/\{\/?[a-z][\w-]*(\s[^{}]*)?\}/i', strip_tags($html)) === 1;
