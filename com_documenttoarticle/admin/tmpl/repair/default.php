@@ -34,7 +34,7 @@ $this->getDocument()->getWebAssetManager()->useScript('core')->useScript('keepal
     // On a phone the cells come below each other.
     '@media (max-width: 767px) {
         #document-images thead { display: none; }
-        #document-images tbody, #document-images tr, #document-images th, #document-images td { display: block; }
+        #document-images, #document-images tbody, #document-images tr, #document-images th, #document-images td { display: block; }
         #document-images tr { padding: .75rem 0; border-bottom: 1px solid var(--border-color, #dee2e6); }
         #document-images th, #document-images td { padding: .25rem 0; border: 0; }
     }'
