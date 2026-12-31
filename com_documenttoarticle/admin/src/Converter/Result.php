@@ -27,6 +27,12 @@ final class Result
 
     public bool $hasMacros = false;
 
+    /** Whether the first heading can be the title of the whole document. */
+    public bool $hasTitle = true;
+
+    /** Whether a spreadsheet has charts or pictures, which do not come along. */
+    public bool $skippedCharts = false;
+
     /** @var int[] Pages of a PDF that are only a picture. */
     public array $scannedPages = [];
 
@@ -268,6 +274,10 @@ final class Result
     /** Moves the title of the document out of the text, because Joomla shows the title of the article itself. */
     public function takeTitle(): void
     {
+        if (!$this->hasTitle) {
+            return;
+        }
+
         foreach ($this->blocks as $index => $block) {
             if (!self::hasContent($block['html'])) {
                 continue;

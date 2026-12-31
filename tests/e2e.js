@@ -51,7 +51,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await admin.waitForTimeout(1500);
   await admin.screenshot({ path: shots + '/article.png' });
 
-  for (const [file, expected] of [['lo/pandoc.doc', /\(\.doc\)/], ['foto.jpg', /not a text document|geen tekstdocument/], ['sheet.xlsx', /not a text document|geen tekstdocument/], ['password.odt', /has a password|heeft een wachtwoord/], ['doctype.docx', /cannot be read|niet worden gelezen/], ['empty.docx', /no text|geen tekst/], ['bomb.docx', /too large|te groot/], ['office/aoo-wachtwoord.odt', /has a password|heeft een wachtwoord/], ['bad/crc.docx', /cannot be read|niet worden gelezen/], ['bad/half.docx', /not a text document|geen tekstdocument/], ['bad/xxe.odt', /cannot be read|niet worden gelezen/], ['bad/xxe16.docx', /cannot be read|niet worden gelezen/], ['bad/laughs.odt', /cannot be read|niet worden gelezen/], ['bad/tablebomb.odt', /too long|te lang/], ['bad/many.docx', /too long|te lang/]]) {
+  for (const [file, expected] of [['lo/pandoc.doc', /\(\.doc\)/], ['foto.jpg', /cannot be converted|niet worden omgezet/], ['sheet/xxe.xlsx', /cannot be read|niet worden gelezen/], ['sheet/herhaal.ods', /table is too large|tabel is te groot/], ['sheet/groot.csv', /table is too large|tabel is te groot/], ['sheet/leden.xls', /old Excel|oud Excel/], ['password.odt', /has a password|heeft een wachtwoord/], ['doctype.docx', /cannot be read|niet worden gelezen/], ['empty.docx', /no text|geen tekst/], ['bomb.docx', /too large|te groot/], ['office/aoo-wachtwoord.odt', /has a password|heeft een wachtwoord/], ['bad/crc.docx', /cannot be read|niet worden gelezen/], ['bad/half.docx', /cannot be converted|niet worden omgezet/], ['bad/xxe.odt', /cannot be read|niet worden gelezen/], ['bad/xxe16.docx', /cannot be read|niet worden gelezen/], ['bad/laughs.odt', /cannot be read|niet worden gelezen/], ['bad/tablebomb.odt', /too long|te lang/], ['bad/many.docx', /too long|te lang/]]) {
     await send(admin, file);
     ok(file + ' refused', admin.url().includes('com_documenttoarticle') && expected.test(await message(admin)), await message(admin));
   }
@@ -148,7 +148,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await admin.waitForSelector('#jform_title');
   ok('other encoding', await admin.inputValue('#jform_title') === 'Café' && (await text(admin)).includes('Voilà'), await text(admin));
   await send(admin, { name: 'photo.md', mimeType: 'text/plain', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 0]) });
-  ok('other file with the name .md refused', /not a text document|geen tekstdocument/.test(await message(admin)), await message(admin));
+  ok('other file with the name .md refused', /cannot be converted|niet worden omgezet/.test(await message(admin)), await message(admin));
   await send(admin, 'md/lt.md');
   ok('endless markdown refused', /too long|te lang/.test(await message(admin)), await message(admin));
 
@@ -184,9 +184,80 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   const forged2 = await text(admin);
   ok('nothing strange from a forged file', !/<script|<img[^>]*onerror|javascript:|etc\/passwd"|<iframe/i.test(forged2) && forged2.includes('&lt;script&gt;'), forged2);
 
+  // Spreadsheets become tables.
+  for (const file of ['sheet/leden.xlsx', 'sheet/leden.ods']) {
+    await send(admin, file);
+    const html = await text(admin);
+    ok(file + ' content', (await admin.inputValue('#jform_title')).startsWith('leden') && ['<h2>Contributie</h2>', '<th scope="col">Bedrag</th>', '25%', 'Anna &lt;script&gt;', 'colspan="2"', '<h2>Bestuur</h2>'].every(part => html.includes(part)) && /1[.,]274[.,]50/.test(html) && !html.includes('GEHEIM'), html);
+  }
+  await send(admin, 'sheet/leden.csv');
+  ok('csv content', (html => ['<td>Café &lt;b&gt;x&lt;/b&gt;</td>', 'Bob; de Boer', '12,50'].every(part => html.includes(part)))(await text(admin)), await text(admin));
+
+  // The button below the editor puts a document where the cursor is.
+  await admin.goto(base + '/administrator/index.php?option=com_content&task=article.add');
+  await admin.waitForFunction(() => window.tinymce?.get('jform_articletext')?.initialized);
+  await admin.fill('#jform_title', 'Bestaand artikel');
+  const content = () => admin.evaluate(() => Joomla.editors.instances.jform_articletext.getValue());
+  await admin.evaluate(() => {
+    const editor = tinymce.get('jform_articletext');
+    editor.setContent('<p>Begin</p><p>HIER</p><p>Eind</p>');
+    editor.selection.select(editor.dom.select('p')[1].firstChild);
+    editor.focus();
+  });
+  const insert = async (file, wait = true) => {
+    const button = admin.locator('.tox-toolbar__primary button, .tox-toolbar button, .editor-xtd-buttons button', { hasText: /CMS Content|CMS inhoud/ }).first();
+    if (await button.count()) await button.click();
+    await admin.locator('.tox-collection__item, .editor-xtd-buttons button', { hasText: /Insert document|Document invoegen/ }).first().click();
+    const frame = admin.frameLocator('joomla-dialog iframe, .joomla-modal.show iframe');
+    await frame.locator('main button[type=submit]:enabled, button[type=submit]:enabled').first().waitFor();
+    await frame.locator('#jform_document').setInputFiles(docs + '/' + file);
+    if (file === 'sheet/leden.xlsx') await admin.screenshot({ path: shots + '/insert.png' });
+    await frame.locator('button[type=submit]').first().click();
+    if (wait) await admin.waitForSelector('joomla-dialog', { state: 'detached', timeout: 60000 });
+    return frame;
+  };
+  await insert('sheet/leden.xlsx');
+  let inserted = await content();
+  ok('table where the cursor was', /Begin[\s\S]*<h2>Contributie[\s\S]*Totaal[\s\S]*Eind/.test(inserted) && !inserted.includes('HIER') && inserted.indexOf('Begin') < inserted.indexOf('<table'), inserted);
+  ok('told that it is inserted', /Save the article|Sla het artikel op/.test(await message(admin)), await message(admin));
+  await admin.screenshot({ path: shots + '/inserted.png' });
+  const end = () => admin.evaluate(() => { const editor = tinymce.get('jform_articletext'); editor.selection.select(editor.getBody(), true); editor.selection.collapse(false); editor.focus(); });
+  await end();
+  await insert('pandoc.docx');
+  await end();
+  await insert('pdf/own/pandoc.pdf');
+  await end();
+  await insert('md/rijk.md');
+  inserted = await content();
+  ok('word, pdf and markdown inserted', (inserted.match(/Zomerfeest van de vereniging/g) || []).length === 2 && (inserted.match(/src="images\/documents\//g) || []).length >= 4 && inserted.includes('<h2>Handleiding voor de ') && inserted.includes('data-document-image'), inserted);
+  ok('told about missing images', /plan tuin/.test(await message(admin)) && /Document To Article/.test(await message(admin)), await message(admin));
+  ok('nothing dangerous inserted', !/<script|javascript:|onclick|<img[^>]*onerror|\[\[document/i.test(inserted), inserted);
+  const window1 = await insert('sheet/groot.csv', false);
+  await window1.locator('joomla-alert').waitFor();
+  ok('error stays in the window', /table is too large|tabel is te groot/.test(await window1.locator('#system-message-container').textContent()) && await content() === inserted);
+  await window1.locator('#jform_document').setInputFiles(docs + '/pdf/scan.pdf');
+  await window1.locator('button[type=submit]').first().click();
+  await window1.locator('joomla-alert', { hasText: /scan/ }).waitFor();
+  ok('scan refused in the window', await content() === inserted);
+  await admin.keyboard.press('Escape');
+  await admin.locator('joomla-dialog .button-close, joomla-dialog button').first().click({ timeout: 2000 }).catch(() => {});
+  await admin.selectOption('#jform_catid', '2').catch(() => {});
+  await admin.evaluate(() => { document.querySelector('#jform_catid').value = '2'; Joomla.submitbutton('article.apply'); });
+  await admin.waitForURL(/id=\d+/);
+  await admin.waitForSelector('#jform_title');
+  ok('saved with everything in it', (html => ['Begin', 'Contributie', 'Zomerfeest', 'moestuin', 'data-document-image'].every(part => html.includes(part)))(await text(admin)), await content());
+  const again = admin.url().match(/id=(\d+)/)[1];
+  await admin.goto(base + '/administrator/index.php?option=com_documenttoarticle&view=repair&id=' + again);
+  ok('missing images can be added after saving', (await rows()).some(row => /plan tuin/.test(row)), await rows());
+  const naked = await admin.request.post(base + '/administrator/index.php?option=com_documenttoarticle&format=json', { form: { task: 'import.insert' } });
+  ok('insert needs a token', (await naked.json()).success === false && !/Choose a document|Kies eerst/.test(await naked.text()), await naked.text());
+
   const carl = await login('carl', 1);
   await open(carl);
   ok('manager without permission is refused', !(await carl.$('#jform_document')));
+  await carl.goto(base + '/administrator/index.php?option=com_content&task=article.add');
+  await carl.waitForFunction(() => window.tinymce?.get('jform_articletext')?.initialized);
+  ok('no button without permission', !(await carl.content()).includes('layout=insert'));
 
   // Without a token nothing may happen.
   const reply = await admin.request.post(base + '/administrator/index.php?option=com_documenttoarticle', { form: { task: 'import.import', 'jform[catid]': '2' } });

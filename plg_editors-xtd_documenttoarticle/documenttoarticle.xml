@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="editors-xtd" method="upgrade">
+	<name>plg_editors-xtd_documenttoarticle</name>
+	<version>0.7.0</version>
+	<creationDate>2026-12</creationDate>
+	<author>Koelmanlabs</author>
+	<copyright>(C) 2026 Koelmanlabs</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<description>PLG_EDITORS-XTD_DOCUMENTTOARTICLE_DESCRIPTION</description>
+	<namespace path="src">Koelmanlabs\Plugin\EditorsXtd\Documenttoarticle</namespace>
+	<files>
+		<folder plugin="documenttoarticle">services</folder>
+		<folder>src</folder>
+	</files>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/plg_editors-xtd_documenttoarticle.ini</language>
+		<language tag="en-GB">en-GB/plg_editors-xtd_documenttoarticle.sys.ini</language>
+		<language tag="nl-NL">nl-NL/plg_editors-xtd_documenttoarticle.ini</language>
+		<language tag="nl-NL">nl-NL/plg_editors-xtd_documenttoarticle.sys.ini</language>
+	</languages>
+</extension>

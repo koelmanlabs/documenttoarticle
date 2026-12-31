@@ -6,9 +6,12 @@ namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Controller;
 
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Controller\BaseController;
+use Joomla\CMS\MVC\Model\BaseDatabaseModel;
+use Joomla\CMS\Response\JsonResponse;
 use Joomla\CMS\Router\Route;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionException;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Model\ImportModel;
 
 final class ImportController extends BaseController
 {
@@ -54,26 +57,73 @@ final class ImportController extends BaseController
 
         $this->setRedirect(Route::_($url, false), Text::_('COM_DOCUMENTTOARTICLE_IMPORTED' . ($repair ? '_CHECK' : '')), 'message');
 
+        foreach ($this->warnings($model, $repair) as $warning) {
+            $this->app->enqueueMessage($warning, 'warning');
+        }
+    }
+
+    /** Gives the content of a document to the window that the button below the editor opens. */
+    public function insert(): void
+    {
+        $file  = $this->input->files->get('jform', [], 'raw')['document'] ?? null;
+        $model = $this->getModel('Import');
+
+        try {
+            if (!$this->checkToken('post', false)) {
+                throw new ConversionException('JINVALID_TOKEN_NOTICE');
+            }
+
+            $html  = $model->insert(\is_array($file) ? $file : null);
+            $reply = new JsonResponse(['html' => $html, 'warnings' => $this->warnings($model, false)]);
+        } catch (ConversionException $exception) {
+            $reply = new JsonResponse(null, Text::_($exception->getMessage()), true);
+        } catch (\RuntimeException $exception) {
+            $reply = new JsonResponse(null, Result::escape($exception->getMessage()), true);
+        }
+
+        $this->app->setHeader('Content-Type', 'application/json; charset=utf-8', true);
+        $this->app->sendHeaders();
+        echo $reply;
+        $this->app->close();
+    }
+
+    /**
+     * @param bool $repair Whether the next screen tells about each image.
+     *
+     * @return string[]
+     */
+    private function warnings(ImportModel|BaseDatabaseModel $model, bool $repair): array
+    {
+        $warnings = [];
+        $missing  = $repair ? [] : $model->getMissingImages();
+        $hosts    = $repair ? [] : $model->getImageHosts();
+
         if ($model->hasMacros()) {
-            $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_MACROS_SKIPPED'), 'warning');
+            $warnings[] = Text::_('COM_DOCUMENTTOARTICLE_MACROS_SKIPPED');
         }
 
-        // The screen to repair images tells this for each image.
-        if ($missing && !$repair) {
-            $this->app->enqueueMessage(Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_MISSING', \count($missing), self::names($missing)), 'warning');
+        if ($model->hasSkippedCharts()) {
+            $warnings[] = Text::_('COM_DOCUMENTTOARTICLE_CHARTS_SKIPPED');
         }
 
-        if ($hosts && !$repair) {
-            $this->app->enqueueMessage(Text::sprintf('COM_DOCUMENTTOARTICLE_IMAGES_ELSEWHERE', self::names($hosts)), 'warning');
+        if ($missing) {
+            $warnings[] = Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_MISSING', \count($missing), self::names($missing))
+                . ' ' . Text::_('COM_DOCUMENTTOARTICLE_REPAIR_LATER');
+        }
+
+        if ($hosts) {
+            $warnings[] = Text::sprintf('COM_DOCUMENTTOARTICLE_IMAGES_ELSEWHERE', self::names($hosts));
         }
 
         foreach (array_filter($model->getPages()) as $kind => $pages) {
-            $this->app->enqueueMessage(Text::sprintf('COM_DOCUMENTTOARTICLE_PAGES_' . strtoupper($kind), self::names(array_map(strval(...), $pages))), 'warning');
+            $warnings[] = Text::sprintf('COM_DOCUMENTTOARTICLE_PAGES_' . strtoupper($kind), self::names(array_map(strval(...), $pages)));
         }
 
         if ($model->hasTags()) {
-            $this->app->enqueueMessage(Text::_('COM_DOCUMENTTOARTICLE_TAGS_FOUND'), 'warning');
+            $warnings[] = Text::_('COM_DOCUMENTTOARTICLE_TAGS_FOUND');
         }
+
+        return $warnings;
     }
 
     /** @param string[] $names */

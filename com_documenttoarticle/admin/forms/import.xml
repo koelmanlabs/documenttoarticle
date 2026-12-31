@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <form>
-	<field name="document" type="file" label="COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT" description="COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT_DESC" accept=".docx,.docm,.odt,.pdf,.md,.markdown" required="true" />
+	<field name="document" type="file" label="COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT" description="COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT_DESC" accept=".docx,.docm,.odt,.pdf,.xlsx,.xlsm,.ods,.csv,.md,.markdown" required="true" />
 	<field name="catid" type="category" extension="com_content" action="core.create" label="JCATEGORY" required="true" />
 	<field name="title" type="text" label="JGLOBAL_TITLE" description="COM_DOCUMENTTOARTICLE_FIELD_TITLE_DESC" maxlength="255" filter="string" />
 </form>

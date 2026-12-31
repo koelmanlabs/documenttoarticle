@@ -15,6 +15,8 @@ use Joomla\Filesystem\Folder;
 use Joomla\String\StringHelper;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionException;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\DocumentConverter;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\NumberFormat;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\ImageStorage;
 
 final class ImportModel extends FormModel
@@ -22,6 +24,8 @@ final class ImportModel extends FormModel
     private bool $hasMacros = false;
 
     private bool $hasTags = false;
+
+    private bool $skippedCharts = false;
 
     /** @var array{scanned: int[], broken: int[]} */
     private array $pages = ['scanned' => [], 'broken' => []];
@@ -65,6 +69,12 @@ final class ImportModel extends FormModel
         return $this->pages;
     }
 
+    /** Whether a spreadsheet has charts or pictures, which do not come along. */
+    public function hasSkippedCharts(): bool
+    {
+        return $this->skippedCharts;
+    }
+
     /** Whether the text has something like {loadposition x}, which a plugin of the site can act on. */
     public function hasTags(): bool
     {
@@ -89,15 +99,7 @@ final class ImportModel extends FormModel
             throw new ConversionException('JLIB_APPLICATION_ERROR_CREATE_RECORD_NOT_PERMITTED');
         }
 
-        $this->checkUpload($file);
-
-        $result = DocumentConverter::convert($file['tmp_name'], (string) $file['name']);
-        $html   = $result->html();
-
-        if ($html === '' && $result->title === '') {
-            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_EMPTY');
-        }
-
+        $result = $this->convert($file, true);
         $title = trim(strip_tags((string) ($data['title'] ?? ''))) ?: $result->title ?: trim(pathinfo((string) $file['name'], PATHINFO_FILENAME));
         $title = StringHelper::substr($title, 0, 255) ?: Text::_('COM_DOCUMENTTOARTICLE_UNTITLED');
         [$title, $alias] = $this->uniqueTitle($title, $category);
@@ -105,15 +107,8 @@ final class ImportModel extends FormModel
         $folder = null;
 
         try {
-            if ($result->images) {
-                [$folder, $addresses] = ImageStorage::store($result->images, $alias);
-
-                foreach ($addresses as $index => $address) {
-                    $html = str_replace('[[document-image-' . $index . ']]', $address, $html);
-                }
-            }
-
-            $id = $this->saveArticle($title, $alias, $category, $html);
+            [$html, $folder] = $this->storeImages($result, $alias);
+            $id              = $this->saveArticle($title, $alias, $category, $html);
         } catch (\Throwable $exception) {
             if ($folder !== null && is_dir($folder)) {
                 Folder::delete($folder);
@@ -122,13 +117,81 @@ final class ImportModel extends FormModel
             throw $exception;
         }
 
+        $this->remember($result, $html);
+
+        return $id;
+    }
+
+    /**
+     * Gives the content of an uploaded document, to put in an article that somebody is writing.
+     *
+     * @param array<string, mixed>|null $file The uploaded file.
+     */
+    public function insert(?array $file): string
+    {
+        $user = $this->getCurrentUser();
+
+        // The same check as Joomla does for its own buttons below the editor.
+        if (
+            !$user->authorise('core.create', 'com_content') && !$user->getAuthorisedCategories('com_content', 'core.create')
+            && !(array) Factory::getApplication()->getUserState('com_content.edit.article.id')
+        ) {
+            throw new ConversionException('JLIB_APPLICATION_ERROR_CREATE_RECORD_NOT_PERMITTED');
+        }
+
+        $result = $this->convert($file, false);
+        [$html] = $this->storeImages($result, $this->alias(pathinfo((string) $file['name'], PATHINFO_FILENAME)));
+        $this->remember($result, $html);
+
+        return ComponentHelper::filterText($html);
+    }
+
+    /** @param array<string, mixed>|null $file */
+    private function convert(?array $file, bool $takeTitle): Result
+    {
+        $this->checkUpload($file);
+
+        $months = array_map(
+            Text::_(...),
+            ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
+        );
+        $numbers = new NumberFormat(Text::_('DECIMALS_SEPARATOR'), Text::_('THOUSANDS_SEPARATOR'), Text::_('DATE_FORMAT_LC4'), $months);
+        $result  = DocumentConverter::convert($file['tmp_name'], (string) $file['name'], $takeTitle, $numbers);
+
+        if ($result->html() === '' && $result->title === '') {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_EMPTY');
+        }
+
+        return $result;
+    }
+
+    /** @return array{0: string, 1: ?string} The content with the addresses of the images, and the folder they are in. */
+    private function storeImages(Result $result, string $alias): array
+    {
+        $html = $result->html();
+
+        if (!$result->images) {
+            return [$html, null];
+        }
+
+        [$folder, $addresses] = ImageStorage::store($result->images, $alias);
+
+        foreach ($addresses as $index => $address) {
+            $html = str_replace('[[document-image-' . $index . ']]', $address, $html);
+        }
+
+        return [$html, $folder];
+    }
+
+    /** Keeps what the user has to know about the document. */
+    private function remember(Result $result, string $html): void
+    {
         $this->hasMacros     = $result->hasMacros;
+        $this->skippedCharts = $result->skippedCharts;
         $this->pages         = ['scanned' => $result->scannedPages, 'broken' => $result->brokenPages];
         $this->missingImages = array_values(array_unique($result->missingImages));
         $this->imageHosts    = array_values(array_unique($result->imageHosts));
         $this->hasTags       = preg_match('/\{\/?[a-z][\w-]*(\s[^{}]*)?\}/i', strip_tags($html)) === 1;
-
-        return $id;
     }
 
     /** @param array<string, mixed>|null $file */

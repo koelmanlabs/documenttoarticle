@@ -29,6 +29,18 @@ final class Package
         return $this->zip->locateName($name) !== false;
     }
 
+    /** Whether a file in the archive has a name that matches the pattern. */
+    public function contains(string $pattern): bool
+    {
+        for ($i = 0; $i < $this->zip->numFiles; $i++) {
+            if (preg_match($pattern, (string) $this->zip->getNameIndex($i))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Whether the file has macros, scripts or ActiveX controls. The converter never reads those,
      * so they cannot do anything, but the user should know that they are gone.

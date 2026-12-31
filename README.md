@@ -1,13 +1,21 @@
 # Document To Article
 
-Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), een pdf of een Markdown-bestand (.md) omzet naar een Joomla-artikel, met foto's.
+Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), een pdf, een rekenblad (.xlsx, .ods, .csv) of een Markdown-bestand (.md) omzet naar een Joomla-artikel, of invoegt in een artikel dat al bestaat.
 
 ## Gebruik
 
-1. Installeer `com_documenttoarticle.zip` via Systeem > Installeren > Extensies.
-2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf of .md) en een categorie.
+1. Installeer `pkg_documenttoarticle.zip` via Systeem > Installeren > Extensies. Versies tot en met 0.6.0 werk je op dezelfde manier bij.
+2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf, .xlsx, .xlsm, .ods, .csv of .md) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
 4. Is er iets met de afbeeldingen, dan zie je eerst het scherm Afbeeldingen nakijken.
+
+## Invoegen in een bestaand artikel
+
+Open het artikel in het beheer en gebruik in de editor de knop Document invoegen (bij TinyMCE onder CMS inhoud). De inhoud komt op de plek van de cursor; wat er al stond blijft staan. De titel van het document wordt dan een kop in de tekst.
+
+- Afbeeldingen staan meteen op de site, ook als je het artikel daarna niet opslaat. Ruim ze dan op via Media.
+- Ontbrekende afbeeldingen kun je na het opslaan toevoegen bij Componenten > Document To Article.
+- De knop werkt alleen in het beheer, niet bij bewerken op de site zelf. Alleen wie de component mag gebruiken ziet hem.
 
 ## Wat komt mee
 
@@ -22,6 +30,17 @@ Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels
 Dit scherm toont afbeeldingen die ontbreken, waarvan het bestand weg is, of die van een andere website komen. Bij die laatste kijkt je eigen browser of ze laden; de server bezoekt nooit een adres uit een document.
 
 Kies de bestanden in één keer (ze vinden hun plek op naam) of per afbeelding. Ze komen op de goede plek in het artikel. Overslaan mag: het importscherm houdt een lijst bij van de laatste 20 artikelen waarin nog iets ontbreekt.
+
+## Rekenbladen
+
+Elk zichtbaar blad wordt een tabel; bij meer bladen komt de naam erboven als kop.
+
+- Van formules komt de laatst berekende uitkomst mee, in de notatie van de cel (datum, bedrag, procent).
+- Samengevoegde cellen, links, vet en cursief blijven. Kleuren, randen en voorwaardelijke opmaak niet.
+- Verborgen bladen, rijen en kolommen blijven weg, ook rijen die door een filter verborgen zijn. Lege rijen en kolommen vallen weg.
+- Grafieken en afbeeldingen komen niet mee; je krijgt daar een melding van.
+- Bij .csv herkent de extensie het scheidingsteken en de tekenset (UTF-8, UTF-16 of Windows).
+- Een tabel van meer dan 30.000 cellen wordt geweigerd. Oude .xls-bestanden ook: sla die op als .xlsx.
 
 ## Pdf
 
@@ -87,10 +106,12 @@ Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom.
 
 ## Bouwen en testen
 
-`./build.sh` maakt `dist/com_documenttoarticle.zip`. `tests/e2e.js` doorloopt het scherm met Playwright op een testsite; de voorwaarden staan bovenin het bestand.
+`./build.sh` maakt `dist/pkg_documenttoarticle.zip`. `tests/e2e.js` doorloopt het scherm met Playwright op een testsite; de voorwaarden staan bovenin het bestand.
 
 Getest met bestanden die LibreOffice 24.2 en Apache OpenOffice 4.1.17 zelf hebben gemaakt, met en zonder macro's en wachtwoord, en met ruim 170 voorbeelddocumenten van pandoc en mammoth.
 
 Ook getest met 152 openbare bestanden die Microsoft Word (2007 tot en met 2016 en nieuwer) zelf heeft opgeslagen: de testset van Apache POI en zeven documenten van SourceForge en een bibliotheek, waaronder een handleiding van 33 bladzijden. De tekst is per woord vergeleken met die van pandoc. De documenten zelf staan niet in deze repository.
 
 Pdf is getest met ruim 1.100 test-pdf's van PDF.js en Apache POI, waaronder expres beschadigde, en met pdf's die LibreOffice uit echte Word-documenten maakte. Van een handleiding van 33 bladzijden kwamen alle 31 koppen en 17 afbeeldingen hetzelfde over als uit het Word-bestand zelf.
+
+Rekenbladen zijn getest met 351 Excel-bestanden uit de testset van Apache POI, waaronder expres beschadigde. De tabellen zijn per cel vergeleken met wat LibreOffice toont. De verschillen die overbleven zijn nagelopen; het gaat vooral om verborgen rijen, de schrijfwijze van datums en formules die LibreOffice opnieuw uitrekent.

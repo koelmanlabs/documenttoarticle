@@ -7,27 +7,42 @@ namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Converter;
 /** Finds out what kind of document a file is, and converts it. */
 final class DocumentConverter
 {
-    /** @param string $name The name that the user gave the file. */
-    public static function convert(string $path, string $name = ''): Result
+    /**
+     * @param string $name      The name that the user gave the file.
+     * @param bool   $takeTitle Whether to take a title above the text out of it, for the title of the article.
+     */
+    public static function convert(string $path, string $name = '', bool $takeTitle = true, ?NumberFormat $numbers = null): Result
+    {
+        $result = self::read($path, $name ?: $path, new SheetConverter($numbers ?? new NumberFormat()));
+
+        if ($takeTitle) {
+            $result->takeTitle();
+        }
+
+        return $result;
+    }
+
+    private static function read(string $path, string $name, SheetConverter $sheets): Result
     {
         // Markdown is plain text, so only the name tells that it is.
-        if (preg_match('/\.(md|markdown)$/i', $name ?: $path)) {
-            $result = (new MarkdownConverter())->convert((string) file_get_contents($path));
-            $result->takeTitle();
-
-            return $result;
+        if (preg_match('/\.(md|markdown)$/i', $name)) {
+            return (new MarkdownConverter())->convert((string) file_get_contents($path));
         }
 
         $start = (string) file_get_contents($path, false, null, 0, 8);
 
         // The format of Word before 2007, which is also how Word stores documents with a password.
         if ($start === "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
-            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_OLD_WORD');
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_OLD_' . (preg_match('/\.xl\w+$/i', $name) ? 'EXCEL' : 'WORD'));
         }
 
         // Browsers read a PDF themselves, and send what is in it. A PDF gets here when that did not work.
         if (str_starts_with($start, '%PDF')) {
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_PDF_BROWSER');
+        }
+
+        if (preg_match('/\.csv$/i', $name) && !str_starts_with($start, "PK\x03\x04")) {
+            return $sheets->csv((string) file_get_contents($path));
         }
 
         $package = new Package($path);
@@ -36,6 +51,10 @@ final class DocumentConverter
             $result = (new PdfConverter($package))->convert();
         } elseif (str_starts_with((string) $package->text('mimetype'), 'application/vnd.oasis.opendocument.text')) {
             $result = (new OdtConverter($package))->convert();
+        } elseif (str_starts_with((string) $package->text('mimetype'), 'application/vnd.oasis.opendocument.spreadsheet')) {
+            $result = $sheets->ods($package);
+        } elseif ($package->has('xl/workbook.xml')) {
+            $result = $sheets->xlsx($package);
         } elseif ($main = self::mainPart($package)) {
             $result = (new DocxConverter($package, $main))->convert();
         } else {
@@ -43,7 +62,6 @@ final class DocumentConverter
         }
 
         $result->hasMacros = $package->hasMacros();
-        $result->takeTitle();
 
         return $result;
     }

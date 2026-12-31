@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="package" method="upgrade">
+	<name>Document To Article</name>
+	<packagename>documenttoarticle</packagename>
+	<version>0.7.0</version>
+	<creationDate>2026-12</creationDate>
+	<author>Koelmanlabs</author>
+	<copyright>(C) 2026 Koelmanlabs</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<description>Turns a document, a PDF or a spreadsheet into a Joomla article, or puts it in an article that already exists.</description>
+	<blockChildUninstall>true</blockChildUninstall>
+	<scriptfile>script.php</scriptfile>
+	<files>
+		<file type="component" id="com_documenttoarticle">com_documenttoarticle.zip</file>
+		<file type="plugin" id="documenttoarticle" group="editors-xtd">plg_editors-xtd_documenttoarticle.zip</file>
+	</files>
+</extension>
