@@ -80,7 +80,10 @@ final class Package
             return null;
         }
 
-        // Office files never have a DTD, so one means that somebody is trying something. Look before reading it.
+        // OpenOffice puts the name of a public DTD above formulas. Nothing in it is needed, so it goes without being read.
+        $source = preg_replace('/^(<\?xml[^<>]*\?>\s*)<!DOCTYPE\s+[\w:]+\s+PUBLIC\s+"[^"<>\[\]]*"\s+"[^"<>\[\]]*"\s*>/', '$1', $source) ?? $source;
+
+        // Other Office files never have a DTD, so one means that somebody is trying something. Look before reading it.
         if (stripos($source, '<!DOCTYPE') !== false || stripos($source, '<!ENTITY') !== false) {
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_DAMAGED');
         }

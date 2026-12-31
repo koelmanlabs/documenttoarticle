@@ -22,7 +22,7 @@ Open het artikel in het beheer en gebruik in de editor de knop Document invoegen
 ## Wat komt mee
 
 Koppen, vet en cursief, genummerde en geneste lijsten, tabellen, links, citaten, voetnoten en afbeeldingen. De titel komt uit het document, tenzij je er zelf een invult.
-Formules uit Word worden tekst op één regel, zoals x=(-b±√(b²-4ac))/2a. De inhoudsopgave van Word blijft weg, omdat de paginanummers op een website niet kloppen.
+Formules uit Word, LibreOffice en OpenOffice worden tekst op één regel, zoals x=(-b±√(b²-4ac))/2a. De inhoudsopgave van Word blijft weg, omdat de paginanummers op een website niet kloppen.
 Lettertypes, kleuren en kolommen neemt de extensie met opzet niet over: het artikel volgt de opmaak van de site.
 
 Afbeeldingen komen in `images/documents/<alias>/`. Foto's breder dan 1600 pixels worden verkleind. Map en breedte staan onder Opties.
@@ -123,7 +123,7 @@ Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn 
 
 Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom. Met gd worden grote foto's verkleind en bijgesneden; is er te weinig geheugen voor een foto, dan komt die in de oorspronkelijke maat mee.
 
-Versie 1.0.0-rc1 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
+Versie 1.0.0 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
 
 ## Licentie
 
@@ -138,5 +138,7 @@ Getest met bestanden die LibreOffice 24.2 en Apache OpenOffice 4.1.17 zelf hebbe
 Ook getest met 152 openbare bestanden die Microsoft Word (2007 tot en met 2016 en nieuwer) zelf heeft opgeslagen: de testset van Apache POI en zeven documenten van SourceForge en een bibliotheek, waaronder een handleiding van 33 bladzijden. De tekst is per woord vergeleken met die van pandoc. De documenten zelf staan niet in deze repository.
 
 Pdf is getest met ruim 1.100 test-pdf's van PDF.js en Apache POI, waaronder expres beschadigde, en met pdf's die LibreOffice uit echte Word-documenten maakte. Van een handleiding van 33 bladzijden kwamen alle 31 koppen en 17 afbeeldingen hetzelfde over als uit het Word-bestand zelf.
+
+Voor versie 1.0.0 zijn daarnaast willekeurige documenten gemaakt met een eigen programma: 250 teksten, omgezet door pandoc en LibreOffice, en 200 rekenbladen. Ook zijn 199 kantoorbestanden en 75 pdf's uit de testsets van Apache Tika en ODF Toolkit omgezet. Uit de gegenereerde teksten ging geen tekst verloren.
 
 Rekenbladen zijn getest met 351 Excel-bestanden uit de testset van Apache POI, waaronder expres beschadigde. De tabellen zijn per cel vergeleken met wat LibreOffice toont. De verschillen die overbleven zijn nagelopen; het gaat vooral om verborgen rijen, de schrijfwijze van datums en formules die LibreOffice opnieuw uitrekent.

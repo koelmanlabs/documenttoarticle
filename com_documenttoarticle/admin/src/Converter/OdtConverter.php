@@ -17,6 +17,9 @@ final class OdtConverter
 
     private const PIXELS_PER_UNIT = ['cm' => 96 / 2.54, 'mm' => 96 / 25.4, 'in' => 96, 'pt' => 96 / 72, 'pc' => 16, 'px' => 1];
 
+    /** LibreOffice has the first, and keeps the others in a document that comes from Word. */
+    private const QUOTES = ['quotations', 'quote', 'intense quote', 'block text', 'block quotation'];
+
     private Result $result;
 
     /** @var array<string, array<string, mixed>> */
@@ -87,6 +90,12 @@ final class OdtConverter
                 case 'frame':
                 case 'g':
                 case 'custom-shape':
+                case 'rect':
+                case 'ellipse':
+                case 'circle':
+                case 'polygon':
+                case 'path':
+                case 'caption':
                     // Pictures that are anchored to a page instead of to a paragraph.
                     [$html, $boxes] = $this->capture(fn (string &$html) => $this->drawing($node, $html));
                     $this->result->paragraph($html);
@@ -142,7 +151,7 @@ final class OdtConverter
     private function list(\DOMElement $list, int $level, string $styleName, string $name): void
     {
         $styleName = $list->getAttributeNS(self::TEXT, 'style-name') ?: $styleName;
-        $settings  = $this->lists[$styleName][$level + 1] ?? ['ordered' => false, 'start' => 1];
+        $settings  = $this->lists[$styleName][$level + 1] ?? $this->lists[$styleName][1] ?? ['ordered' => false, 'start' => 1];
 
         foreach ($this->children($list) as $item) {
             if (!\in_array($item->localName, ['list-item', 'list-header'], true)) {
@@ -248,6 +257,12 @@ final class OdtConverter
                     break;
 
                 default:
+                    if ($node->namespaceURI === self::DRAW) {
+                        // Other shapes, such as a rectangle.
+                        $this->drawing($node, $html);
+                        break;
+                    }
+
                     // Page numbers, dates and other fields hold their text.
                     $this->inline($node, $html, $format);
             }
@@ -273,7 +288,7 @@ final class OdtConverter
     {
         if ($drawing->localName !== 'frame') {
             foreach ($this->children($drawing) as $node) {
-                if (\in_array($node->localName, ['frame', 'g', 'a', 'custom-shape'], true)) {
+                if ($node->namespaceURI === self::DRAW) {
                     $this->drawing($node, $html);
                 } elseif ($node->localName === 'p') {
                     // Text that is written in a shape.
@@ -291,11 +306,20 @@ final class OdtConverter
             return;
         }
 
+        if (($formula = $this->formula($this->child($drawing, 'object'))) !== '') {
+            $html .= $formula;
+
+            return;
+        }
+
         $alt = $this->child($drawing, 'desc') ?? $this->child($drawing, 'title');
         $alt = $alt ? $alt->textContent : '';
         $all = array_filter(iterator_to_array($this->children($drawing), false), static fn ($node) => $node->localName === 'image');
 
         if (!$all) {
+            // An object without a picture of what it looks like, such as a chart.
+            $html .= $this->child($drawing, 'object') ? $this->result->missingImage('object', $alt) : '';
+
             return;
         }
 
@@ -319,6 +343,20 @@ final class OdtConverter
         $html .= $path === '' || $this->package->has($path)
             ? $this->result->missingImage(basename($path) ?: 'image', $alt)
             : $this->result->linkedImage($path, $alt);
+    }
+
+    /** The text of a formula, which is a document of its own inside the document. */
+    private function formula(?\DOMElement $object): string
+    {
+        if ($object === null) {
+            return '';
+        }
+
+        $path     = trim(preg_replace('#^\./#', '', $object->getAttributeNS(self::XLINK, 'href')) ?? '', '/');
+        $document = $path === '' ? null : $this->package->xml($path . '/content.xml');
+        $formula  = $document ? $document->documentElement : $this->child($object, 'math');
+
+        return $formula?->localName === 'math' ? MathMl::html($formula) : '';
     }
 
     /** @return ?array{inches: bool, left: float, top: float, right: float, bottom: float} */
@@ -429,7 +467,7 @@ final class OdtConverter
         while ($name !== '' && !isset($seen[$name])) {
             $seen[$name]      = true;
             $result['title']  = $result['title'] || $name === 'Title';
-            $result['quote']  = $result['quote'] || $name === 'Quotations';
+            $result['quote']  = $result['quote'] || \in_array(strtolower(str_replace('_20_', ' ', $name)), self::QUOTES, true);
             $style            = $this->styles[$name] ?? ['parent' => '', 'align' => '', 'format' => []];
             $result['align']  = $result['align'] ?: $style['align'];
             $result['format'] += $style['format'];

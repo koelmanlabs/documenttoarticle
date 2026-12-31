@@ -176,7 +176,10 @@ final class DocxConverter
                     $inner = '';
                     $this->inline($node, $inner, $format);
                     $target = $this->relations[$this->attribute($node, 'id')] ?? null;
-                    $html  .= $target && $target['external'] ? Result::link($target['target'], $this->plainLink($inner)) : $inner;
+                    $anchor = $this->attribute($node, 'anchor');
+                    // Word keeps the part after the # apart from the address.
+                    $place  = $target && $anchor !== '' && !str_contains($target['target'], '#') ? '#' . $anchor : '';
+                    $html  .= $target && $target['external'] ? Result::link($target['target'] . $place, $this->plainLink($inner)) : $inner;
                     break;
 
                 case 'fldSimple':
@@ -227,8 +230,8 @@ final class DocxConverter
                 'sSup'    => $part('e') . $sup(),
                 'sSubSup' => $part('e') . $sub() . $sup(),
                 'sPre'    => $sub() . $sup() . $part('e'),
-                'f'       => self::group($part('num')) . '/' . self::group($part('den')),
-                'rad'     => Result::format($part('deg'), ['sup' => true]) . '√' . self::group($part('e')),
+                'f'       => MathMl::group($part('num')) . '/' . MathMl::group($part('den')),
+                'rad'     => Result::format($part('deg'), ['sup' => true]) . '√' . MathMl::group($part('e')),
                 'nary'    => $sign('naryPr', 'chr', '∫') . $sub() . $sup() . ' ' . $part('e'),
                 'd'       => $sign('dPr', 'begChr', '(')
                     . implode($sign('dPr', 'sepChr', '|'), array_map($this->formula(...), $this->all($node, 'e')))
@@ -247,12 +250,6 @@ final class DocxConverter
         }
 
         return $html;
-    }
-
-    /** Puts brackets around a part of a formula that would otherwise be read differently on one line. */
-    private static function group(string $html): string
-    {
-        return preg_match('/^(\w|<\/?su[bp]>|\.|,)*$/u', $html) ? $html : '(' . $html . ')';
     }
 
     /** @return \DOMElement[] */
@@ -387,7 +384,9 @@ final class DocxConverter
     private function fieldLink(string $instruction, string $html): string
     {
         if (preg_match('/^\s*HYPERLINK\s+"([^"]+)"/i', $instruction, $match)) {
-            return Result::link($match[1], $this->plainLink($html));
+            $place = !str_contains($match[1], '#') && preg_match('/\\\\l\s+"([^"]+)"/i', $instruction, $anchor) ? '#' . $anchor[1] : '';
+
+            return Result::link($match[1] . $place, $this->plainLink($html));
         }
 
         return $html;
@@ -412,8 +411,9 @@ final class DocxConverter
         $parts  = [];
         $fields = $this->fields;
 
-        foreach ($this->children($note) as $paragraph) {
-            if ($paragraph->localName === 'p') {
+        // Also the paragraphs in a table, because a note has no room for a table.
+        foreach ($note->getElementsByTagNameNS($note->namespaceURI, 'p') as $paragraph) {
+            if (!\in_array($paragraph->parentNode->localName, ['txbxContent', 'del', 'moveFrom'], true)) {
                 $this->fields = [];
                 $text         = '';
                 $this->inline($paragraph, $text, []);

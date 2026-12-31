@@ -19,19 +19,25 @@ final class NumberFormat
      * @param string   $thousand The sign between the thousands.
      * @param string   $date     A date, as for the date function of PHP.
      * @param string[] $months   The names of the twelve months.
+     * @param string[] $short    The short names of the months.
+     * @param string[] $days     The names of the seven days, from Sunday.
+     * @param string[] $dayShort The short names of the days.
      */
     public function __construct(
         private readonly string $decimal = ',',
         private readonly string $thousand = '.',
         private readonly string $date = 'd-m-Y',
         private readonly array $months = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'],
+        private readonly array $short = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'],
+        private readonly array $days = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'],
+        private readonly array $dayShort = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'],
         private readonly bool $since1904 = false
     ) {
     }
 
     public function with1904(bool $since1904): self
     {
-        return new self($this->decimal, $this->thousand, $this->date, $this->months, $since1904);
+        return new self($this->decimal, $this->thousand, $this->date, $this->months, $this->short, $this->days, $this->dayShort, $since1904);
     }
 
     public function show(string $value, int $id, ?string $pattern): string
@@ -231,8 +237,11 @@ final class NumberFormat
                     $text .= $date->format($length > 2 ? 'Y' : 'y');
                     break;
                 case $low[0] === 'd':
-                    // The name of the day is left out, because it needs a translation of its own.
-                    $text .= $length > 2 ? '' : $date->format($length === 2 ? 'd' : 'j');
+                    $text .= match (true) {
+                        $length > 3   => $this->days[(int) $date->format('w')],
+                        $length === 3 => $this->dayShort[(int) $date->format('w')],
+                        default       => $date->format($length === 2 ? 'd' : 'j'),
+                    };
                     break;
                 case $low[0] === 'h':
                     $text .= $date->format($half ? ($length > 1 ? 'h' : 'g') : ($length > 1 ? 'H' : 'G'));
@@ -246,8 +255,14 @@ final class NumberFormat
                     if ($length < 3 && ($hours || preg_match('/^[^a-z]*s/', $rest))) {
                         $text .= $length > 1 ? $date->format('i') : (string) (int) $date->format('i');
                     } else {
-                        $month = $this->months[(int) $date->format('n') - 1];
-                        $text .= $length > 3 ? $month : ($length === 3 ? mb_substr($month, 0, 3) : $date->format($length > 1 ? 'm' : 'n'));
+                        $month = (int) $date->format('n') - 1;
+                        $text .= match (true) {
+                            // Five times an m is only the first letter.
+                            $length === 5 => mb_substr($this->months[$month], 0, 1),
+                            $length > 3   => $this->months[$month],
+                            $length === 3 => $this->short[$month],
+                            default       => $date->format($length > 1 ? 'm' : 'n'),
+                        };
                     }
 
                     $hours = false;

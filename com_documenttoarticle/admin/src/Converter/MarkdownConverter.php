@@ -4,8 +4,6 @@ namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Converter;
 
 \defined('_JEXEC') or die;
 
-use Koelmanlabs\Component\Documenttoarticle\Administrator\Markdown\Parsedown;
-
 /**
  * Reads Markdown.
  *
@@ -44,7 +42,7 @@ final class MarkdownConverter
 
     private Result $result;
 
-    private Parsedown $parser;
+    private MarkdownParser $parser;
 
     /** @var string[] Images that are in the document itself, as base64. */
     private array $images = [];
@@ -57,7 +55,7 @@ final class MarkdownConverter
     public function convert(string $source): Result
     {
         $this->result = new Result();
-        $this->parser = new Parsedown();
+        $this->parser = new MarkdownParser();
         $source       = $this->takeImages(self::decode($source));
         self::checkSize($source);
         $source       = $this->takeNotes($this->takeFrontMatter($source));

@@ -71,6 +71,8 @@ function makeLines(pieces) {
       piece.distance = before ? (rtl ? before.x0 - piece.x1 : piece.x0 - before.x1) : 0;
       piece.gap = Boolean(before) && (piece.space || piece.distance > line.size * 0.17);
 
+      piece.raised = '';
+
       if (!piece.image && piece.size < line.size * 0.85 && piece.text.length < 16) {
         piece.raised = piece.y < line.y - line.size * 0.15 ? 'sup' : piece.y > line.y + line.size * 0.08 ? 'sub' : '';
       }
@@ -150,7 +152,7 @@ function readingOrder(pieces, depth = 0) {
       const until = end ? end.y0 : Infinity;
       const inside = parts.filter(part => !spanning.includes(part) && (part.y0 + part.y1) / 2 > from && (part.y0 + part.y1) / 2 <= until);
       const sides = [inside.filter(part => part.x1 <= cut), inside.filter(part => part.x0 >= cut)];
-      bands.push({ sides, end, good: isProse(sides[0]) && isProse(sides[1]) });
+      bands.push({ sides, end, good: areColumns(sides) });
       from = end ? Math.max(from, end.y1) : from;
     }
 
@@ -191,6 +193,24 @@ function readingOrder(pieces, depth = 0) {
   flush();
 
   return groups;
+}
+
+/** Whether what stands left and right are columns of text, and not the cells of a table. */
+function areColumns(sides) {
+  if (sides.every(isProse)) {
+    return true;
+  }
+
+  // Next to text that is lined up on both sides, the other column can be anything, such as a list of contents.
+  return sides.every(side => side.length > 5) && sides.some(side => {
+    const lines = makeLines(side.flatMap(part => part.pieces)).filter(line => line.size);
+    const right = Math.max(...lines.map(line => line.x1));
+    const width = right - Math.min(...lines.map(line => line.x0));
+    // Numbers and dates are lined up in tables too, and there is much space before them.
+    const words = line => line.text.split(/\s+/).filter(word => /\p{L}{2}/u.test(word)).length;
+
+    return lines.length > 9 && width > 90 && median(lines.map(words)) >= 4 && lines.filter(line => right - line.x1 < 3 && line.pieces.every(piece => piece.distance < line.size * 2)).length > lines.length * 0.55;
+  });
 }
 
 /** Whether these are lines of running text, and not the cells of a table. */
@@ -374,7 +394,8 @@ function toRuns(lines, words, breaks = new Set()) {
 
           if (end && start && !/^(en|of|und|oder|and|or|et|ou)$/.test(start[0]) && !words.has((end[1] + '-' + start[0]).toLowerCase())) {
             last[0] = last[0].slice(0, -1);
-          } else if (!end || !start || /^(en|of|und|oder|and|or|et|ou)$/.test(start[0])) {
+          } else if (!(end && end[2] !== '\u00AD' && /^[\p{Lu}\p{N}]/u.test(text)) && (!end || !start || /^(en|of|und|oder|and|or|et|ou)$/.test(start[0]))) {
+            // Names such as Zuid-Holland and years such as 2026-2027 keep their hyphen, without a space.
             text = ' ' + text;
           }
         }
@@ -623,7 +644,14 @@ function toBlocks(pieces, context) {
   const steps = texts.slice(1).map((line, index) => (line.y - texts[index].y) / line.size).filter(step => step > 0.8 && step < 2.6);
   // The normal distance between lines is the smallest one that occurs often.
   const sorted = steps.sort((a, b) => a - b);
-  const leading = sorted.length ? Math.min(sorted[Math.floor(sorted.length * 0.3)], 2.1) : 1.25;
+  const own = sorted.length ? Math.min(sorted[sorted.length < 8 ? 0 : Math.floor(sorted.length * 0.3)], 2.1) : 1.25;
+  // A few lines, such as on the last page, do not tell what is normal; the pages before do.
+  const leading = sorted.length < 8 && context.leading ? Math.min(own, context.leading) : own;
+
+  if (sorted.length >= 8) {
+    context.leading = own;
+  }
+
   const blocks = [];
   let current = null;
   let before = null;
@@ -671,7 +699,7 @@ function toBlocks(pieces, context) {
     const number = heading || bullet ? null : line.text.match(NUMBER);
     const letter = heading || bullet || number ? null : line.text.match(LETTER);
     // A dash or an o can also be the start of a sentence.
-    const marker = bullet && (!/^[-–—*o§]/.test(bullet[0]) || (line.pieces.length > 1 && line.pieces[1].distance > 1.5) || /^[-–*]\s/.test(line.text)) ? bullet : number || letter;
+    const marker = bullet && !/^§\s*\d/.test(line.text) && (!/^[-–—*o§]/.test(bullet[0]) || (line.pieces.length > 1 && line.pieces[1].distance > 1.5) || /^[-–*]\s/.test(line.text)) ? bullet : number || letter;
     const step = before ? (line.y - before.y) / Math.max(line.size, before.size) : Infinity;
     const far = step > leading * 1.22 + 0.05;
     const sameSize = before && Math.abs(line.size - before.size) < 0.6;
@@ -954,7 +982,7 @@ function connect(blocks, made) {
 
   if (hyphen && Array.isArray(last.runs.at(-1))) {
     last.runs.at(-1)[0] = last.runs.at(-1)[0].trimEnd().slice(0, -1);
-  } else {
+  } else if (!/[\p{L}\p{N}][-\u2010]$/u.test(end) || !/^[\p{Lu}\p{N}]/u.test(start)) {
     last.runs.push([' ', '', '']);
   }
 

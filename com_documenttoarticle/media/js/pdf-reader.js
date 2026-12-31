@@ -295,6 +295,8 @@ function items(content, viewport, fonts, links, roles) {
     space = /\s$/.test(text);
   }
 
+  straighten(found);
+
   // A table can lie on its side on a page that stands upright: read in the direction that most of the text has.
   const turns = new Map();
   found.forEach(item => {
@@ -351,6 +353,39 @@ function items(content, viewport, fonts, links, roles) {
   }
 
   return { items: result, main, turned, lost };
+}
+
+/** Puts text that is a little crooked straight, such as on a page that lay crooked in the scanner. */
+function straighten(found) {
+  const groups = new Map();
+
+  for (const item of found) {
+    const off = item.angle - Math.round(item.angle / (Math.PI / 2)) * Math.PI / 2;
+
+    if (Math.abs(off) >= 0.004 && Math.abs(off) < 0.3) {
+      const key = Math.round(item.angle * 100);
+      groups.set(key, [...(groups.get(key) || []), item]);
+    }
+  }
+
+  for (const items of groups.values()) {
+    // A few words are mostly a watermark or a stamp.
+    if (items.length < 3 || items.reduce((total, item) => total + item.text.length, 0) < 80) {
+      continue;
+    }
+
+    const angle = items.reduce((total, item) => total + item.angle, 0) / items.length;
+    const right = Math.round(angle / (Math.PI / 2)) * Math.PI / 2;
+    const [sin, cos] = [Math.sin(right - angle), Math.cos(right - angle)];
+    const middle = ['x', 'y'].map(axis => items.reduce((total, item) => total + item[axis], 0) / items.length);
+
+    for (const item of items) {
+      const [x, y] = [item.x - middle[0], item.y - middle[1]];
+      item.x = middle[0] + x * cos - y * sin;
+      item.y = middle[1] + x * sin + y * cos;
+      item.angle = right;
+    }
+  }
 }
 
 /** Draws a part of the page. Words that are also in the article are left out of the picture. */

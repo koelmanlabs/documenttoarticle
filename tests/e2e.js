@@ -48,6 +48,12 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
       ok('  ' + image, response.ok() && response.headers()['content-type'].startsWith('image/') && (await response.body()).length < 3e6, response.status());
     }
   }
+
+  // A title of the longest length still has to get a number when it is used again.
+  for (const time of ['first', 'second', 'third']) {
+    await send(admin, 'pandoc.docx', 'Lang '.repeat(51));
+    ok('longest title, ' + time + ' time', admin.url().includes('layout=edit') && (await admin.inputValue('#jform_title')).length > 235, admin.url() + await message(admin));
+  }
   await admin.waitForTimeout(1500);
   await admin.screenshot({ path: shots + '/article.png' });
 

@@ -247,7 +247,8 @@ final class SheetConverter
             $relation = $relations[self::attribute($link, 'id')] ?? null;
 
             if ($relation && $relation['external']) {
-                $links[strtok($link->getAttribute('ref'), ':')] = $relation['target'];
+                $links[strtok($link->getAttribute('ref'), ':')] = $relation['target']
+                    . ($link->getAttribute('location') !== '' && !str_contains($relation['target'], '#') ? '#' . $link->getAttribute('location') : '');
             }
         }
 

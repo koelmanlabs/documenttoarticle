@@ -151,11 +151,16 @@ final class ImportModel extends FormModel
     {
         $this->checkUpload($file);
 
-        $months = array_map(
-            Text::_(...),
-            ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
+        $months  = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+        $numbers = new NumberFormat(
+            Text::_('DECIMALS_SEPARATOR'),
+            Text::_('THOUSANDS_SEPARATOR'),
+            Text::_('DATE_FORMAT_LC4'),
+            array_map(Text::_(...), $months),
+            array_map(static fn (string $month): string => Text::_($month . '_SHORT'), $months),
+            array_map(Text::_(...), ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']),
+            array_map(Text::_(...), ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'])
         );
-        $numbers = new NumberFormat(Text::_('DECIMALS_SEPARATOR'), Text::_('THOUSANDS_SEPARATOR'), Text::_('DATE_FORMAT_LC4'), $months);
         $result  = DocumentConverter::convert($file['tmp_name'], (string) $file['name'], $takeTitle, $numbers);
 
         if ($result->html() === '' && $result->title === '') {
@@ -235,7 +240,8 @@ final class ImportModel extends FormModel
             ->bind(':alias', $alias);
 
         while ((int) $database->setQuery($query)->loadResult() > 0) {
-            $title = StringHelper::increment($title);
+            // The column takes 255 characters: leave room for the number.
+            $title = StringHelper::increment(StringHelper::strlen($title) > 245 ? rtrim(StringHelper::substr($title, 0, 240)) : $title);
             $alias = StringHelper::increment($alias, 'dash');
         }
 
