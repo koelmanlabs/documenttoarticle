@@ -1,11 +1,11 @@
 # Document To Article
 
-Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), een pdf, een rekenblad (.xlsx, .ods, .csv), een tekstbestand (.txt, .md) of een webpagina (.html) omzet naar een Joomla-artikel, of invoegt in een artikel dat al bestaat.
+Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), een pdf, een rekenblad (.xlsx, .ods, .csv) of een tekstbestand (.txt, .md) omzet naar een Joomla-artikel, of invoegt in een artikel dat al bestaat. Webpagina's (.html) kunnen ook, als een beheerder dat aanzet.
 
 ## Gebruik
 
 1. Installeer `pkg_documenttoarticle.zip` via Systeem > Installeren > Extensies. Bijwerken gaat op dezelfde manier.
-2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf, .xlsx, .xlsm, .ods, .csv, .md, .txt of .html) en een categorie.
+2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf, .xlsx, .xlsm, .ods, .csv, .md of .txt) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
 4. Is er iets met de afbeeldingen, dan zie je eerst het scherm Afbeeldingen nakijken.
 
@@ -95,6 +95,8 @@ Een tekstbestand legt geen opmaak vast. De extensie leidt die uit de regels af.
 
 ## Webpagina (.html)
 
+**Staat standaard uit.** Zet het aan bij Componenten > Document To Article > Opties > Bestandssoorten. HTML kan scripts bevatten en vraagt daarom de meeste voorzichtigheid.
+
 Voor een pagina die je zelf hebt opgeslagen, of die Word, LibreOffice of Google Docs heeft gemaakt.
 
 - Scripts, menu's (`nav`), formuliervelden, ingesloten video's en verborgen tekst blijven weg. Geen enkel stuk HTML wordt letterlijk overgenomen: elke tag in het artikel schrijft de extensie zelf.
@@ -146,7 +148,7 @@ Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn 
 
 Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom. Met gd worden grote foto's verkleind en bijgesneden; is er te weinig geheugen voor een foto, dan komt die in de oorspronkelijke maat mee.
 
-Versie 1.1.0 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
+Versie 1.1.1 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
 
 ## Licentie
 

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config>
+	<fieldset name="files" label="COM_DOCUMENTTOARTICLE_CONFIG_FILES">
+		<field name="allow_html" type="radio" layout="joomla.form.field.radio.switcher" default="0" label="COM_DOCUMENTTOARTICLE_CONFIG_HTML" description="COM_DOCUMENTTOARTICLE_CONFIG_HTML_DESC" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+	</fieldset>
 	<fieldset name="images" label="COM_DOCUMENTTOARTICLE_CONFIG_IMAGES">
 		<field name="image_folder" type="text" default="documents" label="COM_DOCUMENTTOARTICLE_CONFIG_FOLDER" description="COM_DOCUMENTTOARTICLE_CONFIG_FOLDER_DESC" filter="path" />
 		<field name="image_width" type="number" default="1600" min="0" max="10000" label="COM_DOCUMENTTOARTICLE_CONFIG_WIDTH" description="COM_DOCUMENTTOARTICLE_CONFIG_WIDTH_DESC" filter="uint" />

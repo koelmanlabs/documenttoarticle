@@ -38,7 +38,19 @@ final class ImportModel extends FormModel
 
     public function getForm($data = [], $loadData = true): Form|bool
     {
-        return $this->loadForm('com_documenttoarticle.import', 'import', ['control' => 'jform', 'load_data' => $loadData]);
+        $form = $this->loadForm('com_documenttoarticle.import', 'import', ['control' => 'jform', 'load_data' => $loadData]);
+
+        if ($form && self::allowsHtml()) {
+            $form->setFieldAttribute('document', 'accept', $form->getFieldAttribute('document', 'accept') . ',.html,.htm,.xhtml');
+            $form->setFieldAttribute('document', 'description', 'COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT_DESC_HTML');
+        }
+
+        return $form;
+    }
+
+    private static function allowsHtml(): bool
+    {
+        return (bool) ComponentHelper::getParams('com_documenttoarticle')->get('allow_html', 0);
     }
 
     protected function loadFormData(): array
@@ -161,7 +173,7 @@ final class ImportModel extends FormModel
             array_map(Text::_(...), ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']),
             array_map(Text::_(...), ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'])
         );
-        $result  = DocumentConverter::convert($file['tmp_name'], (string) $file['name'], $takeTitle, $numbers);
+        $result  = DocumentConverter::convert($file['tmp_name'], (string) $file['name'], $takeTitle, $numbers, self::allowsHtml());
 
         if ($result->html() === '' && $result->title === '') {
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_EMPTY');

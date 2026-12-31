@@ -10,10 +10,11 @@ final class DocumentConverter
     /**
      * @param string $name      The name that the user gave the file.
      * @param bool   $takeTitle Whether to take a title above the text out of it, for the title of the article.
+     * @param bool   $allowHtml Whether the administrator of the site allows web pages.
      */
-    public static function convert(string $path, string $name = '', bool $takeTitle = true, ?NumberFormat $numbers = null): Result
+    public static function convert(string $path, string $name = '', bool $takeTitle = true, ?NumberFormat $numbers = null, bool $allowHtml = false): Result
     {
-        $result = self::read($path, $name ?: $path, new SheetConverter($numbers ?? new NumberFormat()));
+        $result = self::read($path, $name ?: $path, new SheetConverter($numbers ?? new NumberFormat()), $allowHtml);
 
         if ($takeTitle) {
             $result->takeTitle();
@@ -22,7 +23,7 @@ final class DocumentConverter
         return $result;
     }
 
-    private static function read(string $path, string $name, SheetConverter $sheets): Result
+    private static function read(string $path, string $name, SheetConverter $sheets, bool $allowHtml): Result
     {
         // Markdown is plain text, so only the name tells that it is.
         if (preg_match('/\.(md|markdown)$/i', $name)) {
@@ -46,9 +47,13 @@ final class DocumentConverter
         }
 
         if (preg_match('/\.(html?|xhtml|txt)$/i', $name, $match) && !str_starts_with($start, "PK\x03\x04")) {
-            $converter = strtolower($match[1]) === 'txt' ? new TextConverter() : new HtmlConverter();
+            $isText = strtolower($match[1]) === 'txt';
 
-            return $converter->convert((string) file_get_contents($path));
+            if (!$isText && !$allowHtml) {
+                throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_HTML_OFF');
+            }
+
+            return ($isText ? new TextConverter() : new HtmlConverter())->convert((string) file_get_contents($path));
         }
 
         $package = new Package($path);

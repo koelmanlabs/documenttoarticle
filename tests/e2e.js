@@ -164,6 +164,20 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   const brief = await text(admin);
   ok('text opens the article', admin.url().includes('layout=edit') && await admin.inputValue('#jform_title') === 'NIEUWSBRIEF CAFÉ', admin.url() + await message(admin));
   ok('text content', ['&lt;script&gt;', '<h2>Programma</h2>', '<li>appel</li>', '<td>2,50</td>', '<a href="https://example.org/a?b=1&amp;c=2">'].every(part => brief.includes(part)) && !/<script/.test(brief), brief);
+  // Web pages only when an administrator allows them.
+  await send(admin, plain('pagina.html', '<p>tekst</p>'));
+  ok('web page refused', /switched off|staan uit/.test(await message(admin)), admin.url() + await message(admin));
+  ok('web page not offered', !(await admin.getAttribute('#jform_document', 'accept')).includes('html'));
+  const allowPages = async allow => {
+    await admin.goto(base + '/administrator/index.php?option=com_config&view=component&component=com_documenttoarticle');
+    await admin.check('#jform_allow_html' + (allow ? 1 : 0), { force: true });
+    await admin.evaluate(() => Joomla.submitbutton('component.apply'));
+    await admin.waitForSelector('#system-message-container .alert-success, #system-message-container joomla-alert');
+  };
+  await allowPages(true);
+  await admin.screenshot({ path: shots + '/options.png' });
+  await open(admin);
+  ok('web page offered', (await admin.getAttribute('#jform_document', 'accept')).includes('.html'));
   await send(admin, plain('pagina.HTM', '<html><head><title>Feest - Site</title><style>.v{font-weight:700}</style></head><body><nav>Menu</nav><h1>Feest</h1><script>alert(1)</script><p class=v onclick="x()">Welkom</p><p hidden>geheim</p><a href="javascript:alert(1)">klik</a><table><tr><td><table><tr><td>links</td></tr></table></td><td>rechts</td></tr></table><img src="pagina_files/zaal%20groot.png" alt="Zaal" onerror="alert(1)"></body></html>'));
   ok('web page opens the repair screen', admin.url().includes('view=repair') && (await rows()).length === 1, admin.url() + await message(admin));
   await admin.setInputFiles('#files', [file('zaal groot.png')]);
@@ -177,6 +191,9 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   ok('other file with the name .txt refused', /cannot be converted|niet worden omgezet/.test(await message(admin)), await message(admin));
   await send(admin, plain('leeg.html', '<title>x</title><script>document.write("tekst")</script>'));
   ok('web page without text refused', /no text|geen tekst/.test(await message(admin)), await message(admin));
+  await allowPages(false);
+  await send(admin, plain('pagina.html', '<p>tekst</p>'));
+  ok('web page refused again', /switched off|staan uit/.test(await message(admin)), await message(admin));
 
   // PDF: read by the browser, which sends the content and not the PDF.
   const pdf = async file => {
