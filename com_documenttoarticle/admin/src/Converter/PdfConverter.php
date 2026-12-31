@@ -29,7 +29,7 @@ final class PdfConverter
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_DAMAGED');
         }
 
-        foreach (['scanned' => 'scannedPages', 'broken' => 'brokenPages'] as $name => $property) {
+        foreach (['scanned' => 'scannedPages', 'broken' => 'brokenPages', 'recognised' => 'recognisedPages'] as $name => $property) {
             $this->result->$property = array_values(array_filter(\is_array($content[$name] ?? null) ? $content[$name] : [], 'is_int'));
         }
 

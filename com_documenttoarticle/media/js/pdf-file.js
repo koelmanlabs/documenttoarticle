@@ -6,8 +6,8 @@
  */
 
 const version = new URL(import.meta.url).search;
-const { width, limit } = Joomla.getOptions('com_documenttoarticle');
-const known = { PASSWORD: 'ERROR_PASSWORD', DAMAGED: 'ERROR_DAMAGED', TOO_LONG: 'ERROR_TOO_LONG', SCANNED: 'ERROR_PDF_SCANNED' };
+const { width, limit, ocr } = Joomla.getOptions('com_documenttoarticle');
+const known = { PASSWORD: 'ERROR_PASSWORD', DAMAGED: 'ERROR_DAMAGED', TOO_LONG: 'ERROR_TOO_LONG', SCANNED: ocr ? 'ERROR_PDF_UNREADABLE' : 'ERROR_PDF_SCANNED' };
 
 export const say = (key, ...values) => values.reduce((text, value) => text.replace(/%[ds]/, value), Joomla.Text._('COM_DOCUMENTTOARTICLE_' + key));
 
@@ -23,7 +23,8 @@ export const readPdf = async (file, status) => {
   const { read } = await import('./pdf-reader.js' + version);
   const options = {
     width,
-    progress: (page, pages) => { status.textContent = say('PDF_PROGRESS', page, pages); },
+    progress: (page, pages, recognising) => { status.textContent = say(recognising ? 'PDF_RECOGNISING' : 'PDF_PROGRESS', page, pages); },
+    recogniser: ocr && (async () => (await import(ocr.script)).start(ocr.languages)),
     pageName: page => say('PDF_PAGE', page),
   };
   let result = await read(await file.arrayBuffer(), options);

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extension type="plugin" group="documenttoarticle" method="upgrade">
+	<name>plg_documenttoarticle_ocr</name>
+	<version>0.8.0</version>
+	<creationDate>2026-12</creationDate>
+	<author>Koelmanlabs</author>
+	<copyright>(C) 2026 Koelmanlabs</copyright>
+	<license>GNU General Public License version 3 or later</license>
+	<description>PLG_DOCUMENTTOARTICLE_OCR_DESCRIPTION</description>
+	<namespace path="src">Koelmanlabs\Plugin\Documenttoarticle\Ocr</namespace>
+	<scriptfile>script.php</scriptfile>
+	<files>
+		<folder plugin="ocr">services</folder>
+		<folder>src</folder>
+	</files>
+	<media destination="plg_documenttoarticle_ocr" folder="media">
+		<folder>js</folder>
+		<folder>languages</folder>
+		<folder>vendor</folder>
+	</media>
+	<languages folder="language">
+		<language tag="en-GB">en-GB/plg_documenttoarticle_ocr.ini</language>
+		<language tag="en-GB">en-GB/plg_documenttoarticle_ocr.sys.ini</language>
+		<language tag="nl-NL">nl-NL/plg_documenttoarticle_ocr.ini</language>
+		<language tag="nl-NL">nl-NL/plg_documenttoarticle_ocr.sys.ini</language>
+	</languages>
+</extension>

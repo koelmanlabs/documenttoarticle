@@ -49,9 +49,26 @@ Een pdf legt alleen vast welke letters waar op de bladzijde staan. De extensie l
 - **De pdf wordt in je eigen browser gelezen** en gaat zelf niet naar de server. Alleen de tekst en de afbeeldingen gaan erheen, en die controleert de server net zo streng als andere bestanden.
 - Kop- en voetteksten, paginanummers en de inhoudsopgave vallen weg. Een watermerk dat schuin over de pagina staat ook.
 - Grafieken en tekeningen komen als afbeelding mee.
-- **Scans** hebben geen tekst. Bestaat de hele pdf uit scans, dan krijg je een melding. Zijn het enkele pagina's, dan komen die als afbeelding in het artikel. Hetzelfde geldt voor pagina's met lettertypes die niet vertellen welke letters ze tonen.
+- **Scans** hebben geen tekst. Zonder de losse uitbreiding voor tekstherkenning (zie hieronder) krijg je een melding als de hele pdf uit scans bestaat. Zijn het enkele pagina's, dan komen die als afbeelding in het artikel. Hetzelfde geldt voor pagina's met lettertypes die niet vertellen welke letters ze tonen.
 - Een pdf met een wachtwoord en een pdf van meer dan 1000 bladzijden worden geweigerd.
 - Er is een recente browser met JavaScript nodig. Getest in Chromium, nog niet in Firefox of Safari.
+
+## Tekstherkenning voor scans (losse uitbreiding)
+
+`plg_documenttoarticle_ocr.zip` is een aparte plugin van ongeveer 7,5 MB. Installeer hem na het basispakket (0.8.0 of hoger); hij staat dan meteen aan. Is de zip te groot voor je server, verhoog dan `upload_max_filesize` en `post_max_size`.
+
+- **De scan wordt in je eigen browser gelezen** en gaat zelf niet naar de server. Er wordt ook niets van andere websites opgehaald. De herkende tekst en de foto's uit de scan gaan wel naar je site.
+- Per pagina duurt het een paar seconden, op een oudere computer langer.
+- Koppen, alinea's, kolommen, lijsten en foto's worden herkend. Een scheve, gekantelde of omgekeerde pagina wordt eerst rechtgezet.
+- Een tabel wordt alleen een tabel als er lijnen omheen staan. Zonder lijnen komt elke rij als gewone tekst in het artikel.
+- Vet, cursief en links gaan verloren. Een kop die nauwelijks groter is dan de tekst, wordt een gewone alinea.
+- Een pagina die niet goed te lezen is, zoals soms een inhoudsopgave, komt als afbeelding in het artikel.
+- **Lees het resultaat altijd na.** Letters en cijfers kunnen verkeerd zijn; na het omzetten staat er welke pagina's herkend zijn. Handschrift werkt niet.
+- Nederlands en Engels zitten erin. Voor een andere taal zet je het bestand (`deu.traineddata.gz` bijvoorbeeld) in `media/plg_documenttoarticle_ocr/languages`. Elke taal maakt het herkennen trager. Dit is niet getest met andere talen.
+
+De plugin bevat [Tesseract.js 7.0.0](https://github.com/naptha/tesseract.js) (Apache-2.0) en taalbestanden van [Tesseract](https://github.com/tesseract-ocr/tessdata_best) (Apache-2.0) uit de npm-pakketten `@tesseract.js-data/nld` en `eng`. Samen valt de plugin onder GPL 3 of later.
+
+Getest met zelfgemaakte scans: uitgeprinte pagina's zijn nagebootst met ruis, schaduw, scheefstand en lage scherpte. Er is niet getest met papier uit een echte scanner. `tests/ocr.js` test de plugin op een site.
 
 ## Markdown
 

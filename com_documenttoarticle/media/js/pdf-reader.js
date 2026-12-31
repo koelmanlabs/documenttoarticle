@@ -484,15 +484,17 @@ async function readPage(page, options) {
 
 /**
  * @param {ArrayBuffer} data The PDF.
- * @param {{width: number, progress: function(number, number): void, pageName: function(number): string}} options
+ * @param {{width: number, progress: function(number, number, boolean): void, pageName: function(number): string, recogniser: ?function(): Promise<object>}} options
+ *   The recogniser reads the text in pictures of pages. It is a separate extension, so mostly there is none.
  *
- * @returns {Promise<{file: Uint8Array, scanned: number[], pages: number, blocks: object[]}>}
+ * @returns {Promise<{file: Uint8Array, scanned: number[], recognised: number[], pages: number, blocks: object[]}>}
  */
 export async function read(data, options) {
   const task = pdfjs.getDocument({
     data: new Uint8Array(data), cMapUrl: vendor + 'cmaps/', cMapPacked: true, wasmUrl: vendor + 'wasm/', enableXfa: false, fontExtraProperties: true, stopAtErrors: false, verbosity: 0,
   });
   let pdf;
+  let recogniser = null;
 
   try {
     pdf = await task.promise;
@@ -513,7 +515,22 @@ export async function read(data, options) {
       options.progress(number, pdf.numPages);
 
       try {
-        pages.push(await inTime(pdf.getPage(number).then(page => readPage(page, options))));
+        let page = await inTime(pdf.getPage(number).then(one => readPage(one, options)));
+
+        if (page.scanned && recogniser !== false && options.recogniser) {
+          options.progress(number, pdf.numPages, true);
+
+          try {
+            recogniser ??= await options.recogniser();
+            page = await recognise(page, recogniser);
+          } catch (error) {
+            // The page can still be a picture. When it cannot even start, the next page has no use for it either.
+            console.warn('Page ' + number, error);
+            recogniser ??= false;
+          }
+        }
+
+        pages.push(page);
       } catch (error) {
         if (error instanceof PdfError) {
           throw error;
@@ -531,16 +548,22 @@ export async function read(data, options) {
 
     const scanned = pages.flatMap(page => page.scanned ? [page.number] : []);
 
-    if (scanned.length && pages.every(page => page.scanned || !page.items.length)) {
-      throw new PdfError('SCANNED');
+    const empty = page => !page.items.length && !page.objects.length;
+
+    // An empty page between scans does not make it readable.
+    if (pages.some(page => page.scanned || page.recognised) && pages.every(page => page.scanned || (page.recognised ? empty(page) : !page.items.length))) {
+      // It is not the fault of the scan when the recognition could not start.
+      throw new PdfError(recogniser === false ? 'FAILED' : 'SCANNED');
     }
 
+    const recognised = pages.flatMap(page => page.recognised ? [page.number] : []);
+    evenSizes(pages);
     const blocks = layout(pages);
     const files = [];
     const seen = new Map();
     const store = async image => {
       const { page, region, list, withText } = image.image;
-      const picture = await inTime(cut(page, region, list, withText, options.width || 1600));
+      const picture = image.image.picture || await inTime(cut(page, region, list, withText, options.width || 1600));
       const key = picture.width + 'x' + picture.height + ':' + String(await digest(picture.data));
 
       if (!seen.has(key)) {
@@ -592,22 +615,87 @@ export async function read(data, options) {
       }
     }
 
-    const content = new TextEncoder().encode(JSON.stringify({ blocks: simple, scanned, broken }));
+    const content = new TextEncoder().encode(JSON.stringify({ blocks: simple, scanned, broken, recognised }));
 
     return {
       file: zip([{ name: 'mimetype', data: new TextEncoder().encode('application/x-document-to-article') }, { name: 'content.json', data: content }, ...files]),
-      scanned, broken, pages: pdf.numPages, blocks: simple,
+      scanned, broken, recognised, pages: pdf.numPages, blocks: simple,
     };
   } finally {
+    await (recogniser || null)?.stop();
     await task.destroy();
   }
 }
 
+/** Reads the text in the picture of a page. The page stays a picture if there is nothing to read in it. */
+async function recognise(scan, recogniser) {
+  const { page } = scan.objects[0].image;
+  const viewport = page.getViewport({ scale: 1 });
+  const found = await inTime(recogniser.page({
+    width: viewport.width,
+    height: viewport.height,
+    render: async scale => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(viewport.width * scale);
+      canvas.height = Math.round(viewport.height * scale);
+      await page.render({ canvas, viewport: page.getViewport({ scale }), annotationMode: pdfjs.AnnotationMode.DISABLE }).promise;
+
+      return canvas;
+    },
+  }), 300000);
+
+  return found ? {
+    ...scan, scanned: false, recognised: true, width: found.width, height: found.height, items: found.items, rules: found.rules,
+    objects: found.pictures.map(({ picture, ...place }) => ({ ...place, alt: '', image: { picture } })),
+  } : scan;
+}
+
+/** The size of recognised letters is measured and differs a bit from line to line. Makes them the same. */
+function evenSizes(pages) {
+  const items = pages.flatMap(page => page.items);
+  const read = items.filter(item => item.recognised).sort((a, b) => a.size - b.size);
+
+  if (!read.length) {
+    return;
+  }
+
+  const middle = some => {
+    let letters = some.reduce((total, item) => total + item.text.length, 0) / 2;
+
+    return some.find(item => (letters -= item.text.length) <= 0).size;
+  };
+  const measured = middle(read);
+  const real = items.filter(item => !item.recognised).sort((a, b) => a.size - b.size);
+  const known = real.length ? middle(real) : 0;
+  const body = Math.abs(known / measured - 1) < 0.2 ? known : Math.round(measured * 2) / 2;
+  let group = [];
+  const close = () => {
+    const size = group.length ? Math.round(middle(group) * 2) / 2 : 0;
+    group.forEach(item => { item.size = size; });
+    group = [];
+  };
+
+  for (const item of read) {
+    if (item.size > measured * 0.84 && item.size < measured * 1.13) {
+      item.size = body;
+      continue;
+    }
+
+    if (group.length && item.size > group[0].size * 1.12) {
+      close();
+    }
+
+    group.push(item);
+  }
+
+  close();
+}
+
 /** Some files are made to keep a reader busy for ever. */
-function inTime(work) {
+function inTime(work, limit = 60000) {
   let timer;
 
-  return Promise.race([work, new Promise((_, fail) => { timer = setTimeout(() => fail(new PdfError('FAILED')), 60000); })]).finally(() => clearTimeout(timer));
+  return Promise.race([work, new Promise((_, fail) => { timer = setTimeout(() => fail(new PdfError('FAILED')), limit); })]).finally(() => clearTimeout(timer));
 }
 
 /** To find pictures that occur more than once. The secure functions of browsers do not work on a site without https. */

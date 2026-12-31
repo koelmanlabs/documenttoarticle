@@ -36,6 +36,9 @@ final class Result
     /** @var int[] Pages of a PDF that are only a picture. */
     public array $scannedPages = [];
 
+    /** @var int[] Pages of a PDF of which the text was recognised in a picture. */
+    public array $recognisedPages = [];
+
     /** @var int[] Pages of a PDF that could not be read. */
     public array $brokenPages = [];
 

@@ -188,7 +188,7 @@ final class ImportModel extends FormModel
     {
         $this->hasMacros     = $result->hasMacros;
         $this->skippedCharts = $result->skippedCharts;
-        $this->pages         = ['scanned' => $result->scannedPages, 'broken' => $result->brokenPages];
+        $this->pages         = ['scanned' => $result->scannedPages, 'broken' => $result->brokenPages, 'recognised' => $result->recognisedPages];
         $this->missingImages = array_values(array_unique($result->missingImages));
         $this->imageHosts    = array_values(array_unique($result->imageHosts));
         $this->hasTags       = preg_match('/\{\/?[a-z][\w-]*(\s[^{}]*)?\}/i', strip_tags($html)) === 1;

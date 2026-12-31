@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/pkg_documenttoarticle.zip.
+# Builds dist/pkg_documenttoarticle.zip, and dist/plg_documenttoarticle_ocr.zip with the text recognition.
 set -e
 cd "$(dirname "$0")"
 rm -rf dist && mkdir dist
@@ -9,3 +9,4 @@ done
 cp pkg/* dist/
 (cd dist && zip -qX pkg_documenttoarticle.zip pkg_documenttoarticle.xml script.php com_*.zip plg_*.zip)
 find dist -type f ! -name pkg_documenttoarticle.zip -delete
+(cd plg_documenttoarticle_ocr && zip -qrX ../dist/plg_documenttoarticle_ocr.zip .)

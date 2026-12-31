@@ -12,6 +12,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Toolbar\ToolbarHelper;
+use Joomla\CMS\Uri\Uri;
 
 final class HtmlView extends BaseHtmlView
 {
@@ -53,7 +54,7 @@ final class HtmlView extends BaseHtmlView
     {
         $texts = [
             'PDF_START', 'PDF_PROGRESS', 'PDF_PAGE', 'ERROR_PASSWORD', 'ERROR_DAMAGED', 'ERROR_TOO_LONG', 'ERROR_UPLOAD_SIZE',
-            'ERROR_PDF_SCANNED', 'ERROR_PDF_FAILED', 'INSERT_BUSY', 'INSERT_DONE', 'INSERT_FAILED',
+            'ERROR_PDF_SCANNED', 'ERROR_PDF_UNREADABLE', 'ERROR_PDF_FAILED', 'PDF_RECOGNISING', 'INSERT_BUSY', 'INSERT_DONE', 'INSERT_FAILED',
         ];
 
         foreach ($texts as $key) {
@@ -70,6 +71,7 @@ final class HtmlView extends BaseHtmlView
         $this->getDocument()->addScriptOptions('com_documenttoarticle', [
             'width'  => (int) ComponentHelper::getParams('com_documenttoarticle')->get('image_width', 1600),
             'limit'  => $limits ? min($limits) : 0,
+            'ocr'    => $this->recogniser(),
             'editor' => Factory::getApplication()->getInput()->getCmd('editor', ''),
         ]);
         $this->getDocument()->getWebAssetManager()->useScript('keepalive')->useScript('form.validate')->useScript('messages')
@@ -80,5 +82,25 @@ final class HtmlView extends BaseHtmlView
                 ['type' => 'module'],
                 ['core', 'messages']
             );
+    }
+
+    /** Where the script is that recognises the text in scans. It comes with a plugin of its own. */
+    private function recogniser(): ?array
+    {
+        $folder = '/media/plg_documenttoarticle_ocr/';
+        $script = JPATH_ROOT . $folder . 'js/ocr.js';
+
+        if (!PluginHelper::isEnabled('documenttoarticle', 'ocr') || !is_file($script)) {
+            return null;
+        }
+
+        $languages = array_map(static fn ($file) => basename($file, '.traineddata.gz'), glob(JPATH_ROOT . $folder . 'languages/*.traineddata.gz') ?: []);
+        // The first language counts most.
+        usort($languages, static fn ($a, $b) => [$a !== 'nld', $a] <=> [$b !== 'nld', $b]);
+
+        return $languages ? [
+            'script'    => Uri::root(true) . $folder . 'js/ocr.js?' . substr(md5((string) filemtime($script)), 0, 8),
+            'languages' => $languages,
+        ] : null;
     }
 }
