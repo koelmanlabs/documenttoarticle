@@ -109,9 +109,10 @@ final class Result
         $this->add(['type' => 'heading', 'level' => max(0, $level), 'html' => $html]);
     }
 
-    public function paragraph(string $html, string $align = '', bool $quote = false): void
+    /** @param int $size How large the letters are, for guessHeadings. Of letters with different sizes the smallest counts. */
+    public function paragraph(string $html, string $align = '', bool $quote = false, int $size = 0): void
     {
-        $this->add(['type' => $quote ? 'quote' : 'paragraph', 'align' => $align, 'html' => $html]);
+        $this->add(['type' => $quote ? 'quote' : 'paragraph', 'align' => $align, 'html' => $html, 'size' => $size]);
     }
 
     /** Text in which every space and line end counts. */
@@ -274,6 +275,82 @@ final class Result
         return trim($this->render($inner));
     }
 
+    /**
+     * Many people make a title and headings only by choosing larger letters. This finds the ones that are plain enough.
+     *
+     * @param array<int, int> $sizes How much text there is of each size.
+     */
+    public function guessHeadings(array $sizes): void
+    {
+        if (!$sizes) {
+            return;
+        }
+
+        $body     = array_search(max($sizes), $sizes, true);
+        $filled   = array_keys(array_filter($this->blocks, static fn ($block) => $block['type'] === 'rule' || self::hasContent($block['html'])));
+        $levels   = array_column(array_filter($this->blocks, static fn ($block) => $block['type'] === 'heading'), 'level');
+        $texts    = array_values(array_filter($filled, fn ($index) => !self::isPicture($this->blocks[$index])));
+        $first    = $texts[0] ?? null;
+        $isBold   = fn (?int $index): bool => preg_match('#^\s*<strong>(?:(?!</?strong>).)*</strong>\s*$#s', self::tidy($this->blocks[$index]['html'] ?? '')) === 1;
+        // One bold line above other text is a title, too.
+        $isTitle  = $isBold($first) && isset($texts[1]) && !$isBold($texts[1]);
+        $isLarger = function (?int $index, float $factor) use ($body): bool {
+            $block = $this->blocks[$index] ?? null;
+
+            return $block && $block['type'] === 'paragraph' && $block['size'] >= $body * $factor && self::looksLikeHeading($block['html']);
+        };
+
+        if (!\in_array(0, $levels, true) && $isLarger($first, $isTitle ? 1 : (($this->blocks[$first]['align'] ?? '') === 'center' ? 1.15 : 1.25))) {
+            $this->makeHeading($first, 0);
+        }
+
+        // Somebody who uses real headings means something else with larger letters.
+        if ($levels) {
+            return;
+        }
+
+        $found = [];
+        $row   = [];
+
+        foreach ([...$filled, null] as $index) {
+            if ($index !== null && $isLarger($index, 1.15)) {
+                $row[] = $index;
+                continue;
+            }
+
+            // Many of them below each other are a front page or a poster.
+            array_push($found, ...(\count($row) <= 2 ? $row : []));
+            $row = [];
+        }
+
+        $ranks = array_unique(array_map(fn ($index) => $this->blocks[$index]['size'], $found));
+        rsort($ranks);
+
+        foreach ($found as $index) {
+            $this->makeHeading($index, min(3, array_search($this->blocks[$index]['size'], $ranks, true) + 1));
+        }
+    }
+
+    private function makeHeading(int $index, int $level): void
+    {
+        // The template of the site decides what a heading looks like.
+        $html                 = preg_replace('#</?(?:em|u)>#', '', $this->blocks[$index]['html']) ?? '';
+        $this->blocks[$index] = ['type' => 'heading', 'level' => $level, 'html' => $html] + $this->blocks[$index];
+    }
+
+    /** @param array<string, mixed> $block */
+    private static function isPicture(array $block): bool
+    {
+        return $block['type'] === 'paragraph' && str_contains($block['html'], '<img') && trim(strip_tags($block['html']), " \n\u{A0}") === '';
+    }
+
+    private static function looksLikeHeading(string $html): bool
+    {
+        $text = trim(html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8'));
+
+        return mb_strlen($text) <= 100 && preg_match('/\p{L}/u', $text) && !preg_match('/[.,;]$/', $text) && !preg_match('/<(img|span)/', $html);
+    }
+
     /** Moves the title of the document out of the text, because Joomla shows the title of the article itself. */
     public function takeTitle(): void
     {
@@ -282,7 +359,8 @@ final class Result
         }
 
         foreach ($this->blocks as $index => $block) {
-            if (!self::hasContent($block['html'])) {
+            // The title can also be below a logo.
+            if (!self::hasContent($block['html']) || self::isPicture($block)) {
                 continue;
             }
 

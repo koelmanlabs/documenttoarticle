@@ -112,7 +112,7 @@ final class ImportModel extends FormModel
         }
 
         $result = $this->convert($file, true);
-        $title = trim(strip_tags((string) ($data['title'] ?? ''))) ?: $result->title ?: trim(pathinfo((string) $file['name'], PATHINFO_FILENAME));
+        $title = trim(strip_tags((string) ($data['title'] ?? ''))) ?: $result->title ?: trim(str_replace('_', ' ', pathinfo((string) $file['name'], PATHINFO_FILENAME)));
         $title = StringHelper::substr($title, 0, 255) ?: Text::_('COM_DOCUMENTTOARTICLE_UNTITLED');
         [$title, $alias] = $this->uniqueTitle($title, $category);
 

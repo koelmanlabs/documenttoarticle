@@ -27,6 +27,7 @@ $this->useScript('import');
 <?php if ($this->unfinished) : ?>
 	<div class="main-card p-4 mt-3">
 		<h2><?php echo Text::_('COM_DOCUMENTTOARTICLE_UNFINISHED'); ?></h2>
+		<p><?php echo Text::_('COM_DOCUMENTTOARTICLE_UNFINISHED_DESC'); ?></p>
 		<ul class="mb-0">
 			<?php foreach ($this->unfinished as $article) : ?>
 				<li><a href="<?php echo Route::_('index.php?option=com_documenttoarticle&view=repair&id=' . (int) $article->id); ?>"><?php echo $this->escape($article->title); ?></a></li>

@@ -38,6 +38,15 @@ final class DocxConverter
     /** The number of charts and diagrams so far. */
     private int $diagrams = 0;
 
+    /** The size of letters of which nothing else is said, in half points. */
+    private int $defaultSize = 20;
+
+    /** @var array<int, int> How much text of each size there is in this paragraph. */
+    private array $sizes = [];
+
+    /** @var array<int, int> The same, for the whole document. */
+    private array $allSizes = [];
+
     public function __construct(private Package $package, private string $main)
     {
         $this->folder = \dirname($main) === '.' ? '' : \dirname($main) . '/';
@@ -59,6 +68,7 @@ final class DocxConverter
         $this->readNotes('footnotes', 'footnote');
         $this->readNotes('endnotes', 'endnote');
         $this->blocks($body);
+        $this->result->guessHeadings($this->allSizes);
 
         return $this->result;
     }
@@ -110,6 +120,7 @@ final class DocxConverter
         $this->fields = [];
         $outerBoxes   = $this->textBoxes;
         $this->textBoxes = [];
+        $this->sizes  = [];
         $html         = '';
         $this->inline($node, $html, $style['level'] === null ? $style['format'] : self::headingFormat($style['format']));
         $boxes           = $this->textBoxes;
@@ -155,7 +166,7 @@ final class DocxConverter
             $this->result->listItem($list[1], $format !== 'bullet', $html, $parent, $numbering['start']);
         } else {
             $align = $this->value($this->child($properties, 'jc')) ?: $style['align'];
-            $this->result->paragraph($html, $align === 'end' ? 'right' : $align, $style['quote']);
+            $this->result->paragraph($html, $align === 'end' ? 'right' : $align, $style['quote'], $this->sizes ? min(array_keys($this->sizes)) : 0);
         }
 
         foreach ($boxes as $box) {
@@ -275,6 +286,16 @@ final class DocxConverter
         $this->runContent($run, $html, $format);
     }
 
+    /** @param array<string, bool|int> $format */
+    private function measure(string $text, array $format): void
+    {
+        if ($length = mb_strlen(trim($text))) {
+            $size                  = $format['size'] ?? $this->defaultSize;
+            $this->sizes[$size]    = ($this->sizes[$size] ?? 0) + $length;
+            $this->allSizes[$size] = ($this->allSizes[$size] ?? 0) + $length;
+        }
+    }
+
     /** @param array<string, bool> $format */
     private function runContent(\DOMElement $run, string &$html, array $format): void
     {
@@ -297,6 +318,7 @@ final class DocxConverter
 
                 case 't':
                     if (!$inCode) {
+                        $this->measure($node->textContent, $format);
                         $html .= Result::format(Result::text($node->textContent), $format);
                     }
                     break;
@@ -603,6 +625,10 @@ final class DocxConverter
     {
         $document = $this->package->xml($this->folder . 'styles.xml');
 
+        if ($document && $size = $this->find($document->documentElement, ['docDefaults', 'rPrDefault', 'rPr', 'sz'])) {
+            $this->defaultSize = (int) $this->value($size) ?: $this->defaultSize;
+        }
+
         foreach ($document ? $this->children($document->documentElement) : [] as $node) {
             if ($node->localName !== 'style') {
                 continue;
@@ -672,7 +698,7 @@ final class DocxConverter
      */
     private static function headingFormat(array $format): array
     {
-        return array_intersect_key($format, ['hidden' => true]);
+        return array_intersect_key($format, ['hidden' => true, 'size' => true]);
     }
 
     /** @return array<string, bool> */
@@ -684,6 +710,10 @@ final class DocxConverter
             if ($node = $this->child($properties, $tag)) {
                 $format[$key] = !\in_array($this->value($node), ['0', 'false', 'off'], true);
             }
+        }
+
+        if ($size = (int) $this->value($this->child($properties, 'sz'))) {
+            $format['size'] = $size;
         }
 
         if ($node = $this->child($properties, 'u')) {

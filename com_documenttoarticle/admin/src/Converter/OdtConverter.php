@@ -36,6 +36,15 @@ final class OdtConverter
     /** @var \DOMElement[] */
     private array $textBoxes = [];
 
+    /** The size of letters of which nothing else is said, in half points. */
+    private int $defaultSize = 24;
+
+    /** @var array<int, int> How much text of each size there is in this paragraph. */
+    private array $sizes = [];
+
+    /** @var array<int, int> The same, for the whole document. */
+    private array $allSizes = [];
+
     public function __construct(private Package $package)
     {
     }
@@ -59,6 +68,7 @@ final class OdtConverter
         $this->readStyles($this->package->xml('styles.xml'));
         $this->readStyles($document);
         $this->blocks($body);
+        $this->result->guessHeadings($this->allSizes);
 
         return $this->result;
     }
@@ -118,13 +128,14 @@ final class OdtConverter
 
     private function paragraph(\DOMElement $node): void
     {
+        $this->sizes    = [];
         $style          = $this->style($node->getAttributeNS(self::TEXT, 'style-name'));
         [$html, $boxes] = $this->capture(fn (string &$html) => $this->inline($node, $html, $style['format']));
 
         if ($style['title']) {
             $this->result->heading(0, $html);
         } else {
-            $this->result->paragraph($html, $style['align'], $style['quote']);
+            $this->result->paragraph($html, $style['align'], $style['quote'], $this->sizes ? min(array_keys($this->sizes)) : 0);
         }
 
         $this->boxes($boxes);
@@ -202,6 +213,7 @@ final class OdtConverter
     {
         foreach ($parent->childNodes as $node) {
             if ($node instanceof \DOMText) {
+                $this->measure($node->data, $format);
                 // Line ends in the file are not line ends in the text.
                 $html .= empty($format['hidden']) ? Result::format(Result::text(preg_replace('/[ \t\r\n]+/', ' ', $node->data) ?? ''), $format) : '';
                 continue;
@@ -269,9 +281,20 @@ final class OdtConverter
         }
     }
 
+    /** @param array<string, bool|int> $format */
+    private function measure(string $text, array $format): void
+    {
+        if ($length = empty($format['hidden']) ? mb_strlen(trim($text)) : 0) {
+            $size                  = $format['size'] ?? $this->defaultSize;
+            $this->sizes[$size]    = ($this->sizes[$size] ?? 0) + $length;
+            $this->allSizes[$size] = ($this->allSizes[$size] ?? 0) + $length;
+        }
+    }
+
     private function note(\DOMElement $note, string &$html): void
     {
         $parts = [];
+        $sizes = $this->sizes;
 
         foreach ($this->children($this->child($note, 'note-body')) as $paragraph) {
             if (\in_array($paragraph->localName, ['p', 'h'], true)) {
@@ -281,7 +304,8 @@ final class OdtConverter
             }
         }
 
-        $html .= $this->result->note(implode('<br>', $parts));
+        $this->sizes = $sizes;
+        $html       .= $this->result->note(implode('<br>', $parts));
     }
 
     private function drawing(\DOMElement $drawing, string &$html): void
@@ -446,6 +470,8 @@ final class OdtConverter
                             'start'   => (int) ($level->getAttributeNS(self::TEXT, 'start-value') ?: 1),
                         ];
                     }
+                } elseif ($node->localName === 'default-style' && $node->getAttributeNS(self::STYLE, 'family') === 'paragraph') {
+                    $this->defaultSize = $this->format($this->child($node, 'text-properties'))['size'] ?? $this->defaultSize;
                 } elseif ($node->localName === 'style') {
                     $this->styles[$name] = [
                         'parent' => $node->getAttributeNS(self::STYLE, 'parent-style-name'),
@@ -496,6 +522,10 @@ final class OdtConverter
 
         if (($weight = $properties->getAttributeNS(self::FO, 'font-weight')) !== '') {
             $format['bold'] = $weight === 'bold' || (int) $weight >= 600;
+        }
+
+        if (preg_match('/^([\d.]+)pt$/', $properties->getAttributeNS(self::FO, 'font-size'), $match) && (float) $match[1] > 0) {
+            $format['size'] = (int) round((float) $match[1] * 2);
         }
 
         if (($slant = $properties->getAttributeNS(self::FO, 'font-style')) !== '') {

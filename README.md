@@ -22,6 +22,7 @@ Open het artikel in het beheer en gebruik in de editor de knop Document invoegen
 ## Wat komt mee
 
 Koppen, vet en cursief, genummerde en geneste lijsten, tabellen, links, citaten, voetnoten en afbeeldingen. De titel komt uit het document, tenzij je er zelf een invult.
+Is een titel in Word, LibreOffice of OpenOffice alleen met grotere of vette letters gemaakt, dan herkent de extensie die ook, zelfs onder een logo. Hetzelfde geldt voor koppen met grotere letters, maar alleen als het document geen enkele echte kop heeft. Een vette regel in gewone grootte midden in de tekst blijft een vette regel.
 Formules uit Word, LibreOffice en OpenOffice worden tekst op één regel, zoals x=(-b±√(b²-4ac))/2a. De inhoudsopgave van Word blijft weg, omdat de paginanummers op een website niet kloppen.
 Lettertypes, kleuren en kolommen neemt de extensie met opzet niet over: het artikel volgt de opmaak van de site.
 
@@ -148,7 +149,7 @@ Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn 
 
 Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom. Met gd worden grote foto's verkleind en bijgesneden; is er te weinig geheugen voor een foto, dan komt die in de oorspronkelijke maat mee.
 
-Versie 1.1.1 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
+Versie 1.2.0 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
 
 ## Licentie
 

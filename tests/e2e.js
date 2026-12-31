@@ -158,6 +158,13 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await send(admin, 'md/lt.md');
   ok('endless markdown refused', /too long|te lang/.test(await message(admin)), await message(admin));
 
+  // A title and headings that are only larger letters.
+  for (const file of ['stijl/letters.docx', 'stijl/letters.odt']) {
+    await send(admin, file);
+    const html = await text(admin);
+    ok(file + ' title and headings', (await admin.inputValue('#jform_title')).startsWith('Nieuwsbrief voorjaar') && (html.match(/<h2>/g) || []).length === 2 && html.includes('<strong>Let op:</strong>') && html.includes('<img'), html);
+  }
+
   // Plain text and web pages.
   const plain = (name, source, encoding = 'utf8') => ({ name, mimeType: '', buffer: Buffer.from(source, encoding) });
   await send(admin, plain('brief.txt', 'NIEUWSBRIEF CAF\xc9\r\n\r\nBeste leden, <script>alert(1)</script>\r\n\r\nProgramma\r\n---------\r\n1. Koffie\r\n2. Taart\r\n   - appel\r\n\r\nWat\tPrijs\r\nBier\t2,50\r\n\r\nZie https://example.org/a?b=1&c=2.\r\n', 'latin1'));
