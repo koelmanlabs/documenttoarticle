@@ -1,0 +1,142 @@
+# Manual
+
+[Nederlandse versie](nl/handleiding.md) · [Frequently asked questions](faq.md)
+
+- [Installing and updating](#installing-and-updating)
+- [Making an article](#making-an-article)
+- [Inserting a document in an article](#inserting-a-document-in-an-article)
+- [Checking the images](#checking-the-images)
+- [What comes along, per file type](#what-comes-along-per-file-type)
+- [Scanned PDFs](#scanned-pdfs)
+- [Options and permissions](#options-and-permissions)
+- [Safety and privacy](#safety-and-privacy)
+- [Uninstalling](#uninstalling)
+
+## Installing and updating
+
+1. Download `pkg_documenttoarticle-x.y.z.zip` from [Releases](https://github.com/koelmanlabs/documenttoarticle/releases).
+2. Go to System > Install > Extensions and upload the file.
+
+New versions appear under System > Update > Extensions. Versions before 1.3.0 do not look for updates; install 1.3.0 over them by hand once.
+
+## Making an article
+
+![Choosing a document](images/import.png)
+
+1. Go to Components > Document To Article.
+2. Choose a document and a category.
+3. Leave the title empty to use the title in the document. If it has none, the name of the file is used.
+4. Click **Create article**.
+
+The article opens in the normal edit screen. It is not published yet, so you can check it first.
+
+![The article that was made](images/article.png)
+
+## Inserting a document in an article
+
+1. Open the article in the administrator area.
+2. Put the cursor where the document has to go.
+3. Click **Insert document** in the editor. In TinyMCE it is under **CMS Content**.
+4. Choose the document and click **Insert**.
+5. Save the article.
+
+What was already there stays. The title of the document becomes a heading.
+
+The images are stored on the site right away, also when you do not save the article afterwards. In that case, remove them in Media. The button only works in the administrator area, not when editing on the site itself.
+
+## Checking the images
+
+![The screen for checking images](images/images.png)
+
+If something is wrong with the images, this screen appears first. It shows images that are missing, whose file is gone, or that come from another website.
+
+- Choose all missing files at once. They find their place by their name.
+- Or choose a file for one image.
+- Or skip it. The articles in which images are still missing are listed under the import form.
+
+If you do not need an image, remove the text between square brackets in the article.
+
+## What comes along, per file type
+
+The article follows the style of your site. Fonts, colours and columns are left out on purpose.
+
+### Word, LibreOffice and OpenOffice (.docx, .docm, .odt)
+
+Headings, bold and italics, lists, tables, links, quotes, footnotes and pictures come along.
+
+- **Headings** come from the styles in the document (Heading 1, Title). Without such styles, lines in larger letters are recognised too. That is a guess, so check them.
+- **Formulas** become text on one line, such as x=(-b±√(b²-4ac))/2a.
+- **The table of contents** is left out, because page numbers mean nothing on a website.
+- **Charts, SmartArt and drawings** a browser cannot show are left out. Their place is marked, so that you can upload a screenshot.
+- **Cropped photos** stay cropped if they are JPG or PNG. Other types, very large photos and some rotated photos come along whole, including the part that was cropped away.
+- **Old .doc files** do not work. Save them as .docx or .odt first.
+
+### PDF
+
+A PDF only records which letters are where on the page. Headings, paragraphs, lists, tables, columns and footnotes are worked out from that. This usually goes well, but it is less certain than with Word. If you still have the original document, use that.
+
+- Page numbers, page headers and footers, and the table of contents are left out.
+- Charts and drawings come along as pictures.
+- PDFs with a password, or with more than 1000 pages, are refused.
+
+### Spreadsheets (.xlsx, .xlsm, .ods, .csv)
+
+Every visible sheet becomes a table. With more than one sheet, its name is put above it.
+
+- Of a formula, the last result comes along, written the way the cell shows it.
+- Hidden sheets, rows and columns are left out, and so are empty ones.
+- Charts, pictures, colours and borders do not come along.
+- A table of more than 30,000 cells is refused. Save old .xls files as .xlsx first.
+
+### Text (.txt)
+
+An empty line starts a new paragraph. Lines with a dash, bullet or number become a list, short lines in capitals become headings, and lines with tabs become a table. Web addresses become links.
+
+### Markdown (.md)
+
+A Markdown file usually does not contain its pictures but points to them.
+
+- A picture with a web address stays linked. You are told which websites they come from, because such a site can see who views your page and can remove the picture.
+- A picture on the writer's computer cannot come along. You add it in the screen for checking images.
+
+### Web pages (.html)
+
+These are **off by default**, because they need the most care. An administrator can allow them under Options > File types. Scripts, menus, forms, embedded videos and hidden text are always left out. Pictures are usually in a folder next to the page; add them in the screen for checking images.
+
+## Scanned PDFs
+
+A scan is a photo of a page and contains no text. To read it, install `plg_documenttoarticle_ocr-x.y.z.zip` after Document To Article. It is about 7.5 MB and switches itself on. Then choose a scanned PDF like any other.
+
+- Your own browser reads the scan. That takes a few seconds per page.
+- **Always check the result.** Letters and figures can be wrong. A message tells you which pages were recognised.
+- Dutch and English are included. Handwriting does not work.
+- Bold, italics and links are lost. Tables with lines come along; without lines it works from three rows.
+
+If the file is too large for your server, raise `upload_max_filesize` and `post_max_size` in PHP.
+
+## Options and permissions
+
+Go to Components > Document To Article > Options.
+
+| Option | Default | What it does |
+|---|---|---|
+| Allow web pages (.html) | No | Allows .html files |
+| Folder for images | `documents` | Folder inside `images`. Every document gets its own folder in it. |
+| Largest width in pixels | 1600 | Wider photos are made smaller. 0 keeps every photo as it is. |
+
+Super Users and Administrators can use the extension right away. To let another group use it, give that group **Access Administration Interface** under Options > Permissions. Users also need the right to create articles in the category they choose.
+
+## Safety and privacy
+
+- The document itself is not kept on your site.
+- No document is sent to an outside service. A PDF does not even go to your own server: your browser reads it and only sends the text and pictures.
+- Macros are never run or copied. You are told when they were left out.
+- Damaged files and files made to attack a site are refused.
+- Hidden data, such as the place where a photo was taken, is removed from JPG and PNG files. It is not removed from GIF and WebP files.
+- Text between braces, such as `{loadposition x}`, can be run by Joomla plugins. You are warned when a document contains it.
+
+This is not a virus scanner.
+
+## Uninstalling
+
+Go to System > Manage > Extensions, search for Document To Article and uninstall the package. If you use the text recognition, uninstall that first. Your articles and their images stay.

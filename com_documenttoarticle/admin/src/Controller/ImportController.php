@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package    Document To Article
+ * @copyright  (C) 2026 Koelmanlabs
+ * @license    GNU General Public License version 3 or later; see https://www.gnu.org/licenses/gpl-3.0.html
+ */
+
 namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Controller;
 
 \defined('_JEXEC') or die;
@@ -20,8 +26,8 @@ final class ImportController extends BaseController
         $this->checkToken();
 
         $back  = Route::_('index.php?option=com_documenttoarticle', false);
-        $data  = $this->input->post->get('jform', [], 'array');
-        $file  = $this->input->files->get('jform', [], 'raw')['document'] ?? null;
+        $data  = $this->app->getInput()->post->get('jform', [], 'array');
+        $file  = $this->app->getInput()->files->get('jform', [], 'raw')['document'] ?? null;
         $model = $this->getModel('Import');
 
         // Keep the choices, so that nobody has to make them again after a mistake.
@@ -65,7 +71,7 @@ final class ImportController extends BaseController
     /** Gives the content of a document to the window that the button below the editor opens. */
     public function insert(): void
     {
-        $file  = $this->input->files->get('jform', [], 'raw')['document'] ?? null;
+        $file  = $this->app->getInput()->files->get('jform', [], 'raw')['document'] ?? null;
         $model = $this->getModel('Import');
 
         try {

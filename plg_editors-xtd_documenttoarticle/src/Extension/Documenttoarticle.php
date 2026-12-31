@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package    Document To Article
+ * @copyright  (C) 2026 Koelmanlabs
+ * @license    GNU General Public License version 3 or later; see https://www.gnu.org/licenses/gpl-3.0.html
+ */
+
 namespace Koelmanlabs\Plugin\EditorsXtd\Documenttoarticle\Extension;
 
 \defined('_JEXEC') or die;

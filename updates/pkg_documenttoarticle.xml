@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<updates>
+	<update>
+		<name>Document To Article</name>
+		<description>Turns a document, a PDF or a spreadsheet into a Joomla article.</description>
+		<element>pkg_documenttoarticle</element>
+		<type>package</type>
+		<version>1.3.0</version>
+		<client>site</client>
+		<infourl title="Document To Article 1.3.0">https://github.com/koelmanlabs/documenttoarticle/releases/tag/v1.3.0</infourl>
+		<downloads>
+			<downloadurl type="full" format="zip">https://github.com/koelmanlabs/documenttoarticle/releases/download/v1.3.0/pkg_documenttoarticle-1.3.0.zip</downloadurl>
+		</downloads>
+		<sha256>10e75c247ba73d96b0b4300e17561385999ea8a2c5511bf7de8ecd2020172eec</sha256>
+		<tags>
+			<tag>stable</tag>
+		</tags>
+		<maintainer>Koelmanlabs</maintainer>
+		<maintainerurl>https://github.com/koelmanlabs</maintainerurl>
+		<targetplatform name="joomla" version="[56]\.[0-9]+"/>
+		<php_minimum>8.1</php_minimum>
+	</update>
+</updates>

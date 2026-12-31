@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package    Document To Article
+ * @copyright  (C) 2026 Koelmanlabs
+ * @license    GNU General Public License version 3 or later; see https://www.gnu.org/licenses/gpl-3.0.html
+ */
+
 namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Controller;
 
 \defined('_JEXEC') or die;
@@ -16,9 +22,9 @@ final class RepairController extends BaseController
     {
         $this->checkToken();
 
-        $id    = $this->input->post->getInt('id');
-        $files = $this->input->files->get('replace', [], 'raw');
-        $many  = $this->input->files->get('files', [], 'raw');
+        $id    = $this->app->getInput()->post->getInt('id');
+        $files = $this->app->getInput()->files->get('replace', [], 'raw');
+        $many  = $this->app->getInput()->files->get('files', [], 'raw');
 
         $this->setRedirect(Route::_('index.php?option=com_documenttoarticle&view=repair&id=' . $id, false));
 
