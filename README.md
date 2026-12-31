@@ -1,11 +1,11 @@
 # Document To Article
 
-Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), een pdf, een rekenblad (.xlsx, .ods, .csv) of een Markdown-bestand (.md) omzet naar een Joomla-artikel, of invoegt in een artikel dat al bestaat.
+Joomla-extensie (5 en 6) die een document van Word (.docx), LibreOffice of OpenOffice (.odt), een pdf, een rekenblad (.xlsx, .ods, .csv), een tekstbestand (.txt, .md) of een webpagina (.html) omzet naar een Joomla-artikel, of invoegt in een artikel dat al bestaat.
 
 ## Gebruik
 
 1. Installeer `pkg_documenttoarticle.zip` via Systeem > Installeren > Extensies. Bijwerken gaat op dezelfde manier.
-2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf, .xlsx, .xlsm, .ods, .csv of .md) en een categorie.
+2. Ga naar Componenten > Document To Article, kies een bestand (.docx, .docm, .odt, .pdf, .xlsx, .xlsm, .ods, .csv, .md, .txt of .html) en een categorie.
 3. Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd.
 4. Is er iets met de afbeeldingen, dan zie je eerst het scherm Afbeeldingen nakijken.
 
@@ -82,6 +82,29 @@ Een .md-bestand bevat zelf meestal geen afbeeldingen, het verwijst ernaar.
 - Links naar andere bestanden, zoals `docs/uitleg.md`, worden gewone tekst.
 - De instellingen boven aan het bestand (front matter) vallen weg; alleen de titel wordt gebruikt.
 
+## Tekst (.txt)
+
+Een tekstbestand legt geen opmaak vast. De extensie leidt die uit de regels af.
+
+- Een lege regel begint een nieuwe alinea. Regels die een programma zelf heeft afgebroken, zoals in een oude e-mail, worden weer aan elkaar gezet; een adres of ondertekening houdt zijn eigen regels.
+- Regels met een streepje, punt of nummer ervoor worden een lijst, ook met niveaus.
+- Een korte regel in hoofdletters, of met een streep eronder, wordt een kop.
+- Regels met tabs worden een tabel. Kolommen van spaties blijven staan zoals ze getypt zijn.
+- Webadressen en e-mailadressen worden links.
+- Tekensets: UTF-8, UTF-16 en Windows. Heel oude bestanden van DOS tonen verkeerde letters met accenten.
+
+## Webpagina (.html)
+
+Voor een pagina die je zelf hebt opgeslagen, of die Word, LibreOffice of Google Docs heeft gemaakt.
+
+- Scripts, menu's (`nav`), formuliervelden, ingesloten video's en verborgen tekst blijven weg. Geen enkel stuk HTML wordt letterlijk overgenomen: elke tag in het artikel schrijft de extensie zelf.
+- Heeft de pagina één deel `main` of `article`, dan komt alleen dat deel mee. Anders komt de hele pagina mee, ook de voettekst.
+- Vet, cursief, onderstreept en uitlijning komen mee, ook als ze in een stijl staan. Kleuren en lettertypes niet.
+- Een tabel die alleen voor de indeling is, zoals in een nieuwsbrief, wordt gewone tekst.
+- Afbeeldingen staan meestal in een map naast de pagina. Die voeg je toe in het scherm Afbeeldingen nakijken, allemaal tegelijk. Afbeeldingen van een website blijven gelinkt, net als bij Markdown.
+- Links naar een andere pagina op dezelfde site worden gewone tekst, omdat het adres van die site niet in het bestand staat.
+- Bij de HTML van LibreOffice kan in tekst met verschillende schriften een stukje opmaak wegvallen. Gebruik daar liever het .odt-bestand zelf.
+
 ## Wat niet
 
 - Bijgesneden foto's worden ook op de site bijgesneden, maar alleen JPG en PNG. GIF, WebP, foto's boven 40 megapixel en JPG's met een draai-instelling komen in hun geheel mee, dus ook het verborgen deel. Dat geldt ook als GD op de server ontbreekt.
@@ -123,7 +146,7 @@ Bekeken op 2026-12-30, op grond van documentatie en broncode; de pakketten zijn 
 
 Joomla 5.0 of hoger, PHP 8.1 of hoger met de uitbreidingen zip en dom. Met gd worden grote foto's verkleind en bijgesneden; is er te weinig geheugen voor een foto, dan komt die in de oorspronkelijke maat mee.
 
-Versie 1.0.0 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
+Versie 1.1.0 is getest op Joomla 5.0.0 met PHP 8.1 in een submap, en op 5.4 en 6.2 met PHP 8.3, met de editors TinyMCE, CodeMirror en Geen. Op Joomla 5.0 werkten 0.7.0 tot en met 0.8.1 niet: met de knop in de editor kon je geen artikel meer openen.
 
 ## Licentie
 
@@ -142,3 +165,5 @@ Pdf is getest met ruim 1.100 test-pdf's van PDF.js en Apache POI, waaronder expr
 Voor versie 1.0.0 zijn daarnaast willekeurige documenten gemaakt met een eigen programma: 250 teksten, omgezet door pandoc en LibreOffice, en 200 rekenbladen. Ook zijn 199 kantoorbestanden en 75 pdf's uit de testsets van Apache Tika en ODF Toolkit omgezet. Uit de gegenereerde teksten ging geen tekst verloren.
 
 Rekenbladen zijn getest met 351 Excel-bestanden uit de testset van Apache POI, waaronder expres beschadigde. De tabellen zijn per cel vergeleken met wat LibreOffice toont. De verschillen die overbleven zijn nagelopen; het gaat vooral om verborgen rijen, de schrijfwijze van datums en formules die LibreOffice opnieuw uitrekent.
+
+Tekst en webpagina's (1.1.0) zijn getest met 60 gegenereerde documenten die pandoc en LibreOffice naar .txt en .html omzetten, met 70 bestanden uit de testsets van Apache Tika en ODF Toolkit, en met ruim 40 bestanden die het omzetten proberen te breken of te vertragen. Bij tekst ging geen woord verloren. De opbouw van Word en Google Docs is nagemaakt; er was geen pagina bij die deze programma's zelf hebben opgeslagen.

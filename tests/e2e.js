@@ -158,6 +158,26 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await send(admin, 'md/lt.md');
   ok('endless markdown refused', /too long|te lang/.test(await message(admin)), await message(admin));
 
+  // Plain text and web pages.
+  const plain = (name, source, encoding = 'utf8') => ({ name, mimeType: '', buffer: Buffer.from(source, encoding) });
+  await send(admin, plain('brief.txt', 'NIEUWSBRIEF CAF\xc9\r\n\r\nBeste leden, <script>alert(1)</script>\r\n\r\nProgramma\r\n---------\r\n1. Koffie\r\n2. Taart\r\n   - appel\r\n\r\nWat\tPrijs\r\nBier\t2,50\r\n\r\nZie https://example.org/a?b=1&c=2.\r\n', 'latin1'));
+  const brief = await text(admin);
+  ok('text opens the article', admin.url().includes('layout=edit') && await admin.inputValue('#jform_title') === 'NIEUWSBRIEF CAFÉ', admin.url() + await message(admin));
+  ok('text content', ['&lt;script&gt;', '<h2>Programma</h2>', '<li>appel</li>', '<td>2,50</td>', '<a href="https://example.org/a?b=1&amp;c=2">'].every(part => brief.includes(part)) && !/<script/.test(brief), brief);
+  await send(admin, plain('pagina.HTM', '<html><head><title>Feest - Site</title><style>.v{font-weight:700}</style></head><body><nav>Menu</nav><h1>Feest</h1><script>alert(1)</script><p class=v onclick="x()">Welkom</p><p hidden>geheim</p><a href="javascript:alert(1)">klik</a><table><tr><td><table><tr><td>links</td></tr></table></td><td>rechts</td></tr></table><img src="pagina_files/zaal%20groot.png" alt="Zaal" onerror="alert(1)"></body></html>'));
+  ok('web page opens the repair screen', admin.url().includes('view=repair') && (await rows()).length === 1, admin.url() + await message(admin));
+  await admin.setInputFiles('#files', [file('zaal groot.png')]);
+  await place();
+  await admin.goto(base + '/administrator/index.php?option=com_content&task=article.edit&id=' + admin.url().match(/id=(\d+)/)[1]);
+  await admin.waitForSelector('#jform_title');
+  const page1 = await text(admin);
+  ok('web page content', await admin.inputValue('#jform_title') === 'Feest' && page1.includes('<strong>Welkom</strong>') && page1.includes('rechts') && /<img src="images\/documents\/[^>]*alt="Zaal"/.test(page1), page1);
+  ok('nothing else of the web page', !/script|onclick|onerror|geheim|Menu|<table|class=/.test(page1), page1);
+  await send(admin, { name: 'foto.txt', mimeType: '', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 0]) });
+  ok('other file with the name .txt refused', /cannot be converted|niet worden omgezet/.test(await message(admin)), await message(admin));
+  await send(admin, plain('leeg.html', '<title>x</title><script>document.write("tekst")</script>'));
+  ok('web page without text refused', /no text|geen tekst/.test(await message(admin)), await message(admin));
+
   // PDF: read by the browser, which sends the content and not the PDF.
   const pdf = async file => {
     await open(admin);

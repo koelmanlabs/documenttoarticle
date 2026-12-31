@@ -45,6 +45,12 @@ final class DocumentConverter
             return $sheets->csv((string) file_get_contents($path));
         }
 
+        if (preg_match('/\.(html?|xhtml|txt)$/i', $name, $match) && !str_starts_with($start, "PK\x03\x04")) {
+            $converter = strtolower($match[1]) === 'txt' ? new TextConverter() : new HtmlConverter();
+
+            return $converter->convert((string) file_get_contents($path));
+        }
+
         $package = new Package($path);
 
         if ($package->text('mimetype') === PdfConverter::MIMETYPE) {
