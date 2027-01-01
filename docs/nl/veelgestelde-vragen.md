@@ -37,7 +37,7 @@ Met opzet. Het artikel volgt de stijl van je site, zodat al je artikelen er hetz
 Ga naar Componenten > DocumentToArticle en klik op het artikel in de lijst met ontbrekende afbeeldingen. Daar kun je de afbeelding alsnog toevoegen.
 
 **Kan ik meer documenten tegelijk omzetten?**
-Nee, één tegelijk.
+Ja. Kies meer dan één bestand, dan wordt elk document een eigen artikel. Aan een bestaand artikel voeg je één document tegelijk toe.
 
 **Kan ik een oude website van HTML-pagina's overzetten naar Joomla?**
 DocumentToArticle is gemaakt voor documenten. Het kan wel een losse webpagina lezen, maar dat staat standaard uit en moet een beheerder eerst toestaan. Kijk voor een hele website eens naar [HTML 2 Articles](https://extensions.joomla.org/extension/html-2-articles/) van Barnaby Dixon. Die betaalde extensie voor Joomla 5 en 6 is daarvoor gemaakt en zet veel pagina's tegelijk over. Wij hebben er geen banden mee en hebben die niet getest.

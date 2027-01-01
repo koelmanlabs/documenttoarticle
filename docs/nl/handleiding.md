@@ -5,6 +5,7 @@
 - [Installeren en bijwerken](#installeren-en-bijwerken)
 - [Het dashboard](#het-dashboard)
 - [Een artikel maken](#een-artikel-maken)
+- [Meer documenten tegelijk](#meer-documenten-tegelijk)
 - [Een document toevoegen aan een bestaand artikel](#een-document-toevoegen-aan-een-bestaand-artikel)
 - [Afbeeldingen nakijken](#afbeeldingen-nakijken)
 - [Wat komt mee, per bestandssoort](#wat-komt-mee-per-bestandssoort)
@@ -34,6 +35,12 @@ Beheerders zien ook of de site er klaar voor is: welke bestandssoorten aan staan
 4. Klik op **Document omzetten**.
 
 Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd, dus je kunt het eerst nakijken.
+
+## Meer documenten tegelijk
+
+Kies op hetzelfde formulier meer dan één bestand. Houd Ctrl (of Cmd op een Mac) ingedrukt terwijl je de bestanden aanklikt, of sleep ze naar het veld. Elk document wordt een eigen artikel in de gekozen categorie, met de titel uit het document.
+
+De documenten worden één voor één omgezet. In de lijst staat per document een link naar het artikel, of waarom het niet lukte. Gaat er één mis, dan gaan de andere gewoon door. Laat de pagina open tot alles klaar is. Met **Stoppen na dit document** kun je eerder ophouden; artikelen die al gemaakt zijn, blijven staan.
 
 ## Een document toevoegen aan een bestaand artikel
 

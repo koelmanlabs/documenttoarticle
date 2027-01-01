@@ -52,6 +52,15 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await convert('pdf/tabel-scan.pdf');
   ok('tables without lines', ((await text()).match(/<table/g) || []).length === 2 && (await text()).includes('<td>Den Helder</td>') && (await text()).includes('starten we om negen uur.</p>'), await text());
 
+  await page.goto(base + '/administrator/index.php?option=com_documenttoarticle&view=import');
+  await page.setInputFiles('#jform_document', ['nl-scan', 'empty-scan', 'tabel-scan'].map(name => docs + '/pdf/' + name + '.pdf'));
+  await page.selectOption('#jform_catid', '2');
+  await page.click('main button[type=submit]');
+  await page.waitForSelector('#document-stop', { state: 'visible' });
+  await page.waitForSelector('#document-stop', { state: 'hidden', timeout: 90000 });
+  const rows = await page.locator('#document-list li').allInnerTexts();
+  ok('several scans', await page.locator('#document-list .list-group-item-success').count() === 2 && /No text was found|geen tekst gevonden/.test(rows[0]) && /Notulen/.test(rows[1]), rows.join(' | '));
+
   await convert('pdf/empty-scan.pdf');
   ok('nothing to recognise', /No text was found|geen tekst gevonden/.test(await message()), await message());
   ok('nothing from elsewhere', elsewhere.length === 0, elsewhere.join());

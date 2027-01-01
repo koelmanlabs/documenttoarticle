@@ -1,5 +1,9 @@
 # Changes
 
+## 1.5.0
+
+- Convert several documents at once. Each one becomes an article, and a list shows what happened to each document.
+
 ## 1.4.0
 
 - A dashboard with the last articles made from a document, missing images, and a check of the site.

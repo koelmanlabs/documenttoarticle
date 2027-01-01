@@ -5,6 +5,7 @@
 - [Installing and updating](#installing-and-updating)
 - [The dashboard](#the-dashboard)
 - [Making an article](#making-an-article)
+- [Several documents at once](#several-documents-at-once)
 - [Adding a document to an existing article](#adding-a-document-to-an-existing-article)
 - [Checking the images](#checking-the-images)
 - [What comes along, per file type](#what-comes-along-per-file-type)
@@ -40,6 +41,14 @@ Administrators also see whether the site is ready: which file types are on, how 
 The article opens in the normal edit screen. It is not published yet, so you can check it first.
 
 ![The article that was made](images/article.png)
+
+## Several documents at once
+
+![Three documents that became articles](images/many.png)
+
+Choose more than one file on the same form. Hold Ctrl (or Cmd on a Mac) while you click the files, or drag them onto the field. Each document becomes an article in the category you chose, with the title from the document.
+
+The documents are converted one by one. For each one the list shows a link to the article, or why it could not be converted. A document that fails does not stop the others. Keep the page open until it is done. With **Stop after this document** you can end earlier; articles that were already made stay.
 
 ## Adding a document to an existing article
 

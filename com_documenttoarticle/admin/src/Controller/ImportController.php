@@ -68,8 +68,7 @@ final class ImportController extends BaseController
             return;
         }
 
-        $user    = $this->app->getIdentity();
-        $edit    = $user->authorise('core.edit', 'com_content.article.' . $id) || $user->authorise('core.edit.own', 'com_content.article.' . $id);
+        $edit    = $this->canEdit($id);
         $missing = $model->getMissingImages();
         $hosts   = $model->getImageHosts();
         $repair  = $edit && ($missing || $hosts);
@@ -90,16 +89,49 @@ final class ImportController extends BaseController
     /** Gives the content of a document to the window that the button below the editor opens. */
     public function insert(): void
     {
-        $file  = $this->app->getInput()->files->get('jform', [], 'raw')['document'] ?? null;
-        $model = $this->getModel('Import');
+        $this->reply(fn (ImportModel $model, ?array $file): array => [
+            'html'     => $model->insert($file),
+            'warnings' => $this->warnings($model, false),
+        ]);
+    }
+
+    /** Makes an article of one of the documents that somebody chose at the same time. The browser sends them one by one. */
+    public function batch(): void
+    {
+        $data = $this->app->getInput()->post->get('jform', [], 'array');
+
+        $this->reply(function (ImportModel $model, ?array $file) use ($data): array {
+            $id     = $model->import(['catid' => (int) ($data['catid'] ?? 0)], $file);
+            $edit   = $this->canEdit($id);
+            $repair = $edit && ($model->getMissingImages() || $model->getImageHosts());
+
+            return [
+                'title'    => $model->getTitle(),
+                'edit'     => $edit ? Route::_('index.php?option=com_content&task=article.edit&id=' . $id, false) : '',
+                'repair'   => $repair ? Route::_('index.php?option=com_documenttoarticle&view=repair&id=' . $id, false) : '',
+                'warnings' => $this->warnings($model, $repair),
+            ];
+        });
+    }
+
+    private function canEdit(int $id): bool
+    {
+        $user = $this->app->getIdentity();
+
+        return $user->authorise('core.edit', 'com_content.article.' . $id) || $user->authorise('core.edit.own', 'com_content.article.' . $id);
+    }
+
+    /** Answers a script with what comes out of the uploaded document, or with what went wrong. */
+    private function reply(callable $convert): void
+    {
+        $file = $this->app->getInput()->files->get('jform', [], 'raw')['document'] ?? null;
 
         try {
             if (!$this->checkToken('post', false)) {
                 throw new ConversionException('JINVALID_TOKEN_NOTICE');
             }
 
-            $html  = $model->insert(\is_array($file) ? $file : null);
-            $reply = new JsonResponse(['html' => $html, 'warnings' => $this->warnings($model, false)]);
+            $reply = new JsonResponse($convert($this->getModel('Import'), \is_array($file) ? $file : null));
         } catch (ConversionException $exception) {
             $reply = new JsonResponse(null, Text::_($exception->getMessage()), true);
         } catch (\RuntimeException $exception) {

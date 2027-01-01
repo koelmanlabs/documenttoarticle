@@ -37,7 +37,7 @@ On purpose. The article follows the style of your site, so that all your article
 Go to Components > DocumentToArticle and click the article in the list of missing images. There you can still add it.
 
 **Can I convert several documents at once?**
-No, one at a time.
+Yes. Choose more than one file, and each document becomes an article. To an existing article you add one document at a time.
 
 **Can I move an old website made of HTML pages to Joomla?**
 DocumentToArticle is made for documents. It can read a single web page, but that is off by default and has to be allowed by an administrator. For a whole website, have a look at [HTML 2 Articles](https://extensions.joomla.org/extension/html-2-articles/) by Barnaby Dixon. That paid extension for Joomla 5 and 6 is made for this and imports many pages at once. We have no ties with it and have not tested it.

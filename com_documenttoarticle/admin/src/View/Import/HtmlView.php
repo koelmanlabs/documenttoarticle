@@ -59,6 +59,7 @@ final class HtmlView extends BaseHtmlView
         $texts = [
             'PDF_START', 'PDF_PROGRESS', 'PDF_PAGE', 'ERROR_PASSWORD', 'ERROR_DAMAGED', 'ERROR_TOO_LONG', 'ERROR_UPLOAD_SIZE',
             'ERROR_PDF_SCANNED', 'ERROR_PDF_UNREADABLE', 'ERROR_PDF_FAILED', 'PDF_RECOGNISING', 'ERROR_TYPE_OFF', 'INSERT_BUSY', 'INSERT_DONE', 'INSERT_FAILED',
+            'MANY_BUSY', 'MANY_CHECK', 'MANY_CHOSEN', 'MANY_DONE', 'MANY_FAILED', 'MANY_LEFT', 'MANY_MADE', 'MANY_ONE', 'MANY_STOPPING', 'MANY_WAITING',
         ];
 
         foreach ($texts as $key) {

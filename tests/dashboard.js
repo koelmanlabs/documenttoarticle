@@ -144,6 +144,44 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
   ok('recent articles', await admin.locator('#document-recent tbody tr').count() === 4 && /Markdown/.test(await admin.textContent('#document-recent')), await admin.textContent('#document-recent'));
   ok('missing images', /Met foto/.test(await admin.textContent('#document-unfinished')));
   await admin.screenshot({ path: shots + '/dashboard.png', fullPage: true });
+  // Several documents at once.
+  const rows = () => admin.$$eval('#document-list li', list => list.map(row => row.className.replace(/.*list-group-item-?/, '') + ': ' + row.innerText));
+  const files = async (...list) => {
+    await admin.goto(component + '&view=import&target=new');
+    await admin.selectOption('#jform_catid', '2');
+    await admin.setInputFiles('#jform_document', list);
+  };
+  const { readFileSync } = require('fs');
+  const real = name => ({ name: name.replace(/.*\//, ''), mimeType: '', buffer: readFileSync(docs + '/' + name) });
+  await files(real('pandoc.docx'), real('pdf/own/pandoc.pdf'), real('empty.docx'), plain('10.md', '# Tien\n\n![a](weg.png)\n\n{loadposition x}'), plain('9.txt', 'Negen'), plain('<img src=x onerror=boem()>.zip', 'geen zip'));
+  ok('number of documents is told', /\b6\b/.test(await admin.textContent('#document-status')) && await admin.isDisabled('#jform_title'), await admin.textContent('#document-status'));
+  await admin.click('main button[type=submit]');
+  await admin.waitForSelector('#document-stop', { state: 'visible' });
+  await admin.waitForFunction(() => document.querySelector('#document-stop').hidden, null, { timeout: 60000 });
+  const done = await rows();
+  ok('four of six', /4 (of|van) 6/.test(await admin.textContent('#document-status')) && done.filter(row => row.startsWith('success')).length === 4 && done.filter(row => row.startsWith('danger')).length === 2, done.join('\n'));
+  ok('in order', done.findIndex(row => row.includes('9.txt')) < done.findIndex(row => row.includes('10.md')), done.join('\n'));
+  ok('reasons', done.some(row => /empty.docx/.test(row) && /no text|geen tekst/.test(row)) && done.some(row => /onerror/.test(row)) && !await admin.locator('#document-list img').count(), done.join('\n'));
+  ok('warnings and repair', await admin.locator('#document-list a[href*="view=repair"]').count() === 1 && done.some(row => /\{/.test(row)), done.join('\n'));
+  ok('field is empty again', await admin.evaluate(() => document.querySelector('#jform_document').files.length) === 0 && await admin.isEnabled('main button[type=submit]'));
+  await admin.screenshot({ path: shots + '/many.png', fullPage: true });
+  const first = await admin.locator('#document-list a').first().getAttribute('href');
+  await admin.goto(new URL(first, base).href);
+  ok('link opens the article', await admin.locator('#jform_title').count() === 1 && await admin.inputValue('#jform_state') === '0', admin.url());
+
+  await files(...Array.from({ length: 5 }, (_, number) => plain(`deel ${number}.md`, `# Deel ${number}\n\nTekst`)));
+  await admin.click('main button[type=submit]');
+  await admin.click('#document-stop');
+  await admin.waitForFunction(() => document.querySelector('#document-stop').hidden);
+  ok('stop', (await rows()).some(row => /Not converted|Niet omgezet/.test(row)) && (await rows())[0].startsWith('success'), (await rows()).join('\n'));
+
+  await files(plain('a.md', 'a'), plain('b.md', 'b'));
+  await admin.click('label[for=jform_target1]');
+  await admin.click('main button[type=submit]');
+  ok('only one in an existing article', /only one document|maar één document/.test(await message()), await message());
+  await choose('', plain('a.md', 'a'));
+  ok('one file when adding', !await admin.evaluate(() => document.querySelector('#jform_document').multiple));
+
   await admin.setViewportSize({ width: 390, height: 800 });
   await admin.goto(component);
   await admin.waitForTimeout(600);

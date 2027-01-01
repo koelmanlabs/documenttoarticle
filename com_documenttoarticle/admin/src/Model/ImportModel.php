@@ -29,6 +29,8 @@ use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\ImageStorage;
 
 final class ImportModel extends FormModel
 {
+    private string $title = '';
+
     private bool $hasMacros = false;
 
     private bool $hasTags = false;
@@ -70,6 +72,12 @@ final class ImportModel extends FormModel
         $data['catid'] = ($data['catid'] ?? 0) ?: (int) ComponentHelper::getParams('com_documenttoarticle')->get('category', 0);
 
         return $data;
+    }
+
+    /** The title that the article got. */
+    public function getTitle(): string
+    {
+        return $this->title;
     }
 
     public function hasMacros(): bool
@@ -145,6 +153,7 @@ final class ImportModel extends FormModel
 
         $this->remember($result, $html);
         $this->log($id, $result->type);
+        $this->title = $title;
 
         return $id;
     }
