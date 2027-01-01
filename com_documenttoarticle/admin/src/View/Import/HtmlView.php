@@ -17,15 +17,14 @@ use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Plugin\PluginHelper;
+use Joomla\CMS\Router\Route;
 use Joomla\CMS\Toolbar\ToolbarHelper;
 use Joomla\CMS\Uri\Uri;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\FileTypes;
 
 final class HtmlView extends BaseHtmlView
 {
     protected Form $form;
-
-    /** @var object[] Articles in which images are still missing. */
-    protected array $unfinished = [];
 
     /** Whether the editor has the button to insert a document. */
     protected bool $hasButton = false;
@@ -40,11 +39,10 @@ final class HtmlView extends BaseHtmlView
             return;
         }
 
-        $this->hasButton  = PluginHelper::isEnabled('editors-xtd', 'documenttoarticle');
-        $this->unfinished = Factory::getApplication()->bootComponent('com_documenttoarticle')->getMVCFactory()
-            ->createModel('Repair', 'Administrator')->getUnfinished();
+        $this->hasButton = PluginHelper::isEnabled('editors-xtd', 'documenttoarticle');
 
-        ToolbarHelper::title(Text::_('COM_DOCUMENTTOARTICLE'), 'file-import');
+        ToolbarHelper::title(Text::_('COM_DOCUMENTTOARTICLE_IMPORT_TITLE'), 'file-import');
+        ToolbarHelper::link(Route::_('index.php?option=com_documenttoarticle'), 'COM_DOCUMENTTOARTICLE_DASHBOARD', 'home');
 
         $user = Factory::getApplication()->getIdentity();
 
@@ -60,7 +58,7 @@ final class HtmlView extends BaseHtmlView
     {
         $texts = [
             'PDF_START', 'PDF_PROGRESS', 'PDF_PAGE', 'ERROR_PASSWORD', 'ERROR_DAMAGED', 'ERROR_TOO_LONG', 'ERROR_UPLOAD_SIZE',
-            'ERROR_PDF_SCANNED', 'ERROR_PDF_UNREADABLE', 'ERROR_PDF_FAILED', 'PDF_RECOGNISING', 'INSERT_BUSY', 'INSERT_DONE', 'INSERT_FAILED',
+            'ERROR_PDF_SCANNED', 'ERROR_PDF_UNREADABLE', 'ERROR_PDF_FAILED', 'PDF_RECOGNISING', 'ERROR_TYPE_OFF', 'INSERT_BUSY', 'INSERT_DONE', 'INSERT_FAILED',
         ];
 
         foreach ($texts as $key) {
@@ -78,6 +76,7 @@ final class HtmlView extends BaseHtmlView
             'width'  => (int) ComponentHelper::getParams('com_documenttoarticle')->get('image_width', 1600),
             'limit'  => $limits ? min($limits) : 0,
             'ocr'    => $this->recogniser(),
+            'pdf'    => \in_array('pdf', FileTypes::allowed(), true),
             'editor' => Factory::getApplication()->getInput()->getCmd('editor', ''),
         ]);
         $this->getDocument()->getWebAssetManager()->useScript('keepalive')->useScript('form.validate')->useScript('messages')

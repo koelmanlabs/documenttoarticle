@@ -3,8 +3,9 @@
 [English version](../manual.md) · [Veelgestelde vragen](veelgestelde-vragen.md)
 
 - [Installeren en bijwerken](#installeren-en-bijwerken)
+- [Het dashboard](#het-dashboard)
 - [Een artikel maken](#een-artikel-maken)
-- [Een document invoegen in een artikel](#een-document-invoegen-in-een-artikel)
+- [Een document toevoegen aan een bestaand artikel](#een-document-toevoegen-aan-een-bestaand-artikel)
 - [Afbeeldingen nakijken](#afbeeldingen-nakijken)
 - [Wat komt mee, per bestandssoort](#wat-komt-mee-per-bestandssoort)
 - [Gescande pdf's](#gescande-pdfs)
@@ -19,16 +20,31 @@
 
 Nieuwe versies verschijnen bij Systeem > Bijwerken > Extensies. Versies van vóór 1.3.0 zoeken niet naar updates; installeer de nieuwste versie daar één keer zelf overheen.
 
+## Het dashboard
+
+Componenten > DocumentToArticle opent het dashboard. Vandaar maak je een nieuw artikel of voeg je een document toe aan een bestaand artikel. Je ziet er ook de laatste artikelen die uit een document zijn gemaakt, en de artikelen waarin nog afbeeldingen ontbreken. Artikelen van vóór versie 1.4.0 staan niet in de eerste lijst.
+
+Beheerders zien ook of de site er klaar voor is: welke bestandssoorten aan staan, hoe groot een document mag zijn en of afbeeldingen kunnen worden opgeslagen.
+
 ## Een artikel maken
 
-1. Ga naar Componenten > DocumentToArticle.
+1. Ga naar Componenten > DocumentToArticle en klik op **Nieuw artikel maken**.
 2. Kies een document en een categorie.
 3. Laat de titel leeg om de titel uit het document te gebruiken. Heeft het document geen titel, dan wordt het de naam van het bestand.
-4. Klik op **Artikel maken**.
+4. Klik op **Document omzetten**.
 
 Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd, dus je kunt het eerst nakijken.
 
-## Een document invoegen in een artikel
+## Een document toevoegen aan een bestaand artikel
+
+**Bovenaan of onderaan het artikel**
+
+1. Ga naar Componenten > DocumentToArticle en klik op **Toevoegen aan bestaand artikel**.
+2. Kies het document en het artikel, en of het bovenaan of onderaan moet komen.
+3. Klik op **Document omzetten**. Het artikel opent met het document erin.
+4. Kijk het na en sla het op. Kies je Sluiten, dan blijft het artikel zoals het was.
+
+**Midden in de tekst**
 
 1. Open het artikel in het beheer.
 2. Zet de cursor op de plek waar het document moet komen.
@@ -38,7 +54,7 @@ Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd, dus 
 
 Wat er al stond, blijft staan. De titel van het document wordt een kop.
 
-De afbeeldingen staan meteen op de site, ook als je het artikel daarna niet opslaat. Ruim ze dan op bij Media. De knop werkt alleen in het beheer, niet bij bewerken op de site zelf.
+De afbeeldingen staan meteen op de site, ook als je het artikel daarna niet opslaat. Ruim ze dan op bij Media. Beide manieren werken alleen in het beheer, niet bij bewerken op de site zelf.
 
 ## Afbeeldingen nakijken
 
@@ -46,7 +62,7 @@ Is er iets met de afbeeldingen, dan zie je eerst dit scherm. Het toont afbeeldin
 
 - Kies alle ontbrekende bestanden tegelijk. Ze vinden hun plek op naam.
 - Of kies een bestand voor één afbeelding.
-- Of sla het over. Onder het importformulier staan de artikelen waarin nog iets ontbreekt.
+- Of sla het over. Op het dashboard staan de artikelen waarin nog iets ontbreekt.
 
 Heb je een afbeelding niet nodig, haal dan in het artikel de tekst tussen blokhaken weg.
 
@@ -114,15 +130,22 @@ Ga naar Componenten > DocumentToArticle > Opties.
 
 | Optie | Standaard | Wat het doet |
 |---|---|---|
-| Webpagina's (.html) toestaan | Nee | Staat .html-bestanden toe |
+| Bestandssoorten | Alles aan, behalve webpagina's (.html) | Welke bestanden mensen mogen omzetten. Andere bestanden worden geweigerd. |
+| Categorie die al is ingevuld | Geen | Staat ingevuld op het formulier. Je kunt nog een andere kiezen. |
+| Toegang | Standaard van de site | Wie nieuwe artikelen mag zien als ze gepubliceerd zijn |
+| "Lees meer" na dit aantal alinea's | 0 | Zet een "Lees meer" in nieuwe artikelen. Met 0 komt die er niet. |
+| Uiterlijk van tabellen | Gewoon | Strepen, lijnen of allebei. Werkt met een template dat Bootstrap gebruikt, zoals Cassiopeia. |
+| Brede tabellen laten schuiven op kleine schermen | Nee | Een brede tabel kun je dan op een telefoon opzij schuiven. Ook hiervoor is Bootstrap nodig. |
 | Map voor afbeeldingen | `documents` | Map binnen `images`. Elk document krijgt daarin een eigen map. |
 | Grootste breedte in pixels | 1600 | Bredere foto's worden verkleind. Met 0 blijft elke foto zoals die is. |
+
+Nieuwe artikelen zijn altijd nog niet gepubliceerd. Daar is geen optie voor.
 
 Super Users en Administrators kunnen de extensie meteen gebruiken. Wil je dat een andere groep dat ook kan, geef die groep dan het recht **Beheertoegang** bij Opties > Rechten. Gebruikers moeten ook artikelen mogen maken in de categorie die ze kiezen.
 
 ## Veiligheid en privacy
 
-- Het document zelf wordt niet op je site bewaard.
+- Het document zelf wordt niet op je site bewaard. Voor het dashboard worden alleen de soort document, de datum en het artikel onthouden.
 - Geen enkel document gaat naar een dienst van buiten. Een pdf gaat zelfs niet naar je eigen server: je browser leest die en stuurt alleen de tekst en afbeeldingen.
 - Macro's worden nooit uitgevoerd of overgenomen. Je krijgt een melding als ze zijn weggelaten.
 - Beschadigde bestanden en bestanden die een site willen aanvallen worden geweigerd.

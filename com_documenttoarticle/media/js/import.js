@@ -18,15 +18,6 @@ field.addEventListener('change', async () => {
   pdf = file && await isPdf(file) ? file : null;
 });
 
-// Somebody who goes back to this page gets it as it was left.
-window.addEventListener('pageshow', event => {
-  if (event.persisted) {
-    delete form.dataset.busy;
-    form.querySelector('button[type=submit]').disabled = false;
-    status.hidden = true;
-  }
-});
-
 form.addEventListener('submit', async event => {
   const file = field.files[0];
 

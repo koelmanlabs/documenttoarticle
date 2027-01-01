@@ -42,6 +42,9 @@ final class Result
     /** @var int[] Pages of a PDF that are only a picture. */
     public array $scannedPages = [];
 
+    /** The type of the document, such as docx. */
+    public string $type = '';
+
     /** @var int[] Pages of a PDF of which the text was recognised in a picture. */
     public array $recognisedPages = [];
 
@@ -393,9 +396,13 @@ final class Result
         }
     }
 
-    public function html(): string
+    /** @param int $readMore After how many paragraphs the "Read more" of Joomla comes, or 0 for nowhere. */
+    public function html(int $readMore = 0): string
     {
-        $html = $this->render($this->blocks);
+        $split = $readMore > 0 ? $this->endOfIntro($readMore) : null;
+        $html  = $split === null
+            ? $this->render($this->blocks)
+            : $this->render(\array_slice($this->blocks, 0, $split)) . "<hr id=\"system-readmore\">\n" . $this->render(\array_slice($this->blocks, $split));
         self::checkSize($html);
 
         if ($this->notes) {
@@ -403,6 +410,22 @@ final class Result
         }
 
         return trim($html);
+    }
+
+    /** The number of blocks up to and with this paragraph, or null when nothing comes after it. */
+    private function endOfIntro(int $paragraphs): ?int
+    {
+        foreach ($this->blocks as $index => $block) {
+            $counts = !\in_array($block['type'], ['heading', 'quote', 'table', 'code', 'rule', 'item'], true) && trim(strip_tags($block['html'])) !== '';
+
+            if ($counts && --$paragraphs === 0) {
+                $rest = array_filter(\array_slice($this->blocks, $index + 1), static fn (array $next): bool => $next['type'] !== 'rule' && self::hasContent($next['html']));
+
+                return $rest ? $index + 1 : null;
+            }
+        }
+
+        return null;
     }
 
     /** @param array<int, array<string, mixed>> $blocks */

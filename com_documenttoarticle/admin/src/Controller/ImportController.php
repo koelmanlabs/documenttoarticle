@@ -25,19 +25,25 @@ final class ImportController extends BaseController
     {
         $this->checkToken();
 
-        $back  = Route::_('index.php?option=com_documenttoarticle', false);
+        $back  = Route::_('index.php?option=com_documenttoarticle&view=import', false);
         $data  = $this->app->getInput()->post->get('jform', [], 'array');
         $file  = $this->app->getInput()->files->get('jform', [], 'raw')['document'] ?? null;
         $model = $this->getModel('Import');
 
+        $add   = ($data['target'] ?? 'new') === 'existing';
+
         // Keep the choices, so that nobody has to make them again after a mistake.
         $this->app->setUserState('com_documenttoarticle.import', [
-            'catid' => (int) ($data['catid'] ?? 0),
-            'title' => (string) ($data['title'] ?? ''),
+            'catid'    => (int) ($data['catid'] ?? 0),
+            'title'    => (string) ($data['title'] ?? ''),
+            'target'   => $add ? 'existing' : 'new',
+            'article'  => (int) ($data['article'] ?? 0),
+            'position' => ($data['position'] ?? 'end') === 'start' ? 'start' : 'end',
         ]);
 
         try {
-            $id = $model->import($data, \is_array($file) ? $file : null);
+            $file = \is_array($file) ? $file : null;
+            $id   = $add ? $model->add($data, $file) : $model->import($data, $file);
         } catch (ConversionException $exception) {
             $this->setRedirect($back, Text::_($exception->getMessage()), 'error');
 
@@ -49,6 +55,19 @@ final class ImportController extends BaseController
         }
 
         $this->app->setUserState('com_documenttoarticle.import.title', '');
+        $this->app->setUserState('com_documenttoarticle.import.article', 0);
+
+        if ($add) {
+            $this->app->setUserState('com_documenttoarticle.import.target', 'new');
+            $this->setRedirect(Route::_('index.php?option=com_content&view=article&layout=edit&id=' . $id, false), Text::_('COM_DOCUMENTTOARTICLE_ADDED'), 'warning');
+
+            foreach ($this->warnings($model, false) as $warning) {
+                $this->app->enqueueMessage($warning, 'warning');
+            }
+
+            return;
+        }
+
         $user    = $this->app->getIdentity();
         $edit    = $user->authorise('core.edit', 'com_content.article.' . $id) || $user->authorise('core.edit.own', 'com_content.article.' . $id);
         $missing = $model->getMissingImages();

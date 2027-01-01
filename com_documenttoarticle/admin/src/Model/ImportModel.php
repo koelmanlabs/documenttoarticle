@@ -15,6 +15,7 @@ use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
 use Joomla\CMS\MVC\Model\FormModel;
 use Joomla\Database\ParameterType;
 use Joomla\Filesystem\Folder;
@@ -23,6 +24,7 @@ use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionEx
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\DocumentConverter;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\NumberFormat;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\FileTypes;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\ImageStorage;
 
 final class ImportModel extends FormModel
@@ -46,22 +48,28 @@ final class ImportModel extends FormModel
     {
         $form = $this->loadForm('com_documenttoarticle.import', 'import', ['control' => 'jform', 'load_data' => $loadData]);
 
-        if ($form && self::allowsHtml()) {
-            $form->setFieldAttribute('document', 'accept', $form->getFieldAttribute('document', 'accept') . ',.html,.htm,.xhtml');
-            $form->setFieldAttribute('document', 'description', 'COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT_DESC_HTML');
+        if ($form) {
+            $form->setFieldAttribute('document', 'accept', FileTypes::accept());
+            $form->setFieldAttribute('document', 'description', FileTypes::describe());
         }
 
         return $form;
     }
 
-    private static function allowsHtml(): bool
-    {
-        return (bool) ComponentHelper::getParams('com_documenttoarticle')->get('allow_html', 0);
-    }
-
     protected function loadFormData(): array
     {
-        return (array) Factory::getApplication()->getUserState('com_documenttoarticle.import', []);
+        $app    = Factory::getApplication();
+        $data   = (array) $app->getUserState('com_documenttoarticle.import', []);
+        $target = $app->getInput()->getCmd('target', '');
+
+        // The buttons on the dashboard lead to one of the two.
+        if (\in_array($target, ['new', 'existing'], true)) {
+            $data['target'] = $target;
+        }
+
+        $data['catid'] = ($data['catid'] ?? 0) ?: (int) ComponentHelper::getParams('com_documenttoarticle')->get('category', 0);
+
+        return $data;
     }
 
     public function hasMacros(): bool
@@ -125,7 +133,7 @@ final class ImportModel extends FormModel
         $folder = null;
 
         try {
-            [$html, $folder] = $this->storeImages($result, $alias);
+            [$html, $folder] = $this->storeImages($result, $alias, (int) ComponentHelper::getParams('com_documenttoarticle')->get('read_more', 0));
             $id              = $this->saveArticle($title, $alias, $category, $html);
         } catch (\Throwable $exception) {
             if ($folder !== null && is_dir($folder)) {
@@ -135,6 +143,57 @@ final class ImportModel extends FormModel
             throw $exception;
         }
 
+        $this->remember($result, $html);
+        $this->log($id, $result->type);
+
+        return $id;
+    }
+
+    /**
+     * Opens an existing article with the content of an uploaded document in it. Nothing changes on the website until
+     * the user saves the article.
+     *
+     * @param array<string, mixed>      $data The posted form.
+     * @param array<string, mixed>|null $file The uploaded file.
+     */
+    public function add(array $data, ?array $file): int
+    {
+        $id = (int) ($data['article'] ?? 0);
+
+        if ($id < 1) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_ARTICLE');
+        }
+
+        $app     = Factory::getApplication();
+        $user    = $this->getCurrentUser();
+        $article = $app->bootComponent('com_documenttoarticle')->getMVCFactory()->createModel('Repair', 'Administrator')->getArticle($id);
+
+        if ((int) $article->checked_out > 0 && (int) $article->checked_out !== (int) $user->id) {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_CHECKED_OUT');
+        }
+
+        $result          = $this->convert($file, false);
+        [$html, $folder] = $this->storeImages($result, $article->alias);
+        $html            = ComponentHelper::filterText($html);
+        $model           = $app->bootComponent('com_content')->getMVCFactory()->createModel('Article', 'Administrator', ['ignore_request' => true]);
+
+        if (!$model->checkout($id)) {
+            if ($folder !== null && is_dir($folder)) {
+                Folder::delete($folder);
+            }
+
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_CHECKED_OUT');
+        }
+
+        $item              = $model->getItem($id);
+        $item->articletext = ($data['position'] ?? 'end') === 'start' ? $html . "\n" . $item->articletext : $item->articletext . "\n" . $html;
+        // The helper of Joomla cannot be kept in the session; the field takes the numbers as well.
+        $item->tags = (string) ($item->tags->tags ?? '');
+
+        // This is how Joomla itself keeps an article that is not saved yet.
+        $open = (array) $app->getUserState('com_content.edit.article.id', []);
+        $app->setUserState('com_content.edit.article.id', array_values(array_unique([...array_map(intval(...), $open), $id])));
+        $app->setUserState('com_content.edit.article.data', $item);
         $this->remember($result, $html);
 
         return $id;
@@ -179,7 +238,7 @@ final class ImportModel extends FormModel
             array_map(Text::_(...), ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']),
             array_map(Text::_(...), ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'])
         );
-        $result  = DocumentConverter::convert($file['tmp_name'], (string) $file['name'], $takeTitle, $numbers, self::allowsHtml());
+        $result  = DocumentConverter::convert($file['tmp_name'], (string) $file['name'], $takeTitle, $numbers, FileTypes::allowed());
 
         if ($result->html() === '' && $result->title === '') {
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_EMPTY');
@@ -189,9 +248,9 @@ final class ImportModel extends FormModel
     }
 
     /** @return array{0: string, 1: ?string} The content with the addresses of the images, and the folder they are in. */
-    private function storeImages(Result $result, string $alias): array
+    private function storeImages(Result $result, string $alias, int $readMore = 0): array
     {
-        $html = $result->html();
+        $html = self::styleTables($result->html($readMore));
 
         if (!$result->images) {
             return [$html, null];
@@ -204,6 +263,32 @@ final class ImportModel extends FormModel
         }
 
         return [$html, $folder];
+    }
+
+    /** Gives the tables the look that the administrator chose. */
+    private static function styleTables(string $html): string
+    {
+        $params = ComponentHelper::getParams('com_documenttoarticle');
+        $styles = ['plain' => 'table', 'striped' => 'table table-striped', 'bordered' => 'table table-bordered', 'both' => 'table table-striped table-bordered'];
+        $class  = $styles[$params->get('table_style', 'plain')] ?? 'table';
+        $html   = str_replace('<table class="table">', '<table class="' . $class . '">', $html);
+
+        return $params->get('table_scroll', 0)
+            ? str_replace(['<table class="', '</table>'], ['<div class="table-responsive"><table class="', '</table></div>'], $html)
+            : $html;
+    }
+
+    /** Remembers for the dashboard which article was made of what. The name of the file is not kept. */
+    private function log(int $article, string $type): void
+    {
+        $row = (object) ['article_id' => $article, 'type' => $type, 'created' => Factory::getDate()->toSql()];
+
+        try {
+            $this->getDatabase()->insertObject('#__documenttoarticle_imports', $row);
+        } catch (\RuntimeException $exception) {
+            // The article is there; that it is not in the list is no reason to stop.
+            Log::add($exception->getMessage(), Log::WARNING, 'com_documenttoarticle');
+        }
     }
 
     /** Keeps what the user has to know about the document. */
@@ -286,7 +371,7 @@ final class ImportModel extends FormModel
             'catid'       => $category,
             'articletext' => ComponentHelper::filterText($html),
             'state'       => 0,
-            'access'      => (int) Factory::getApplication()->get('access', 1),
+            'access'      => (int) ComponentHelper::getParams('com_documenttoarticle')->get('access', 0) ?: (int) Factory::getApplication()->get('access', 1),
             'language'    => '*',
             'created_by'  => (int) $this->getCurrentUser()->id,
             'metakey'     => '',

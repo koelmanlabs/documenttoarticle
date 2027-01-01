@@ -3,8 +3,9 @@
 [Nederlandse versie](nl/handleiding.md) · [Frequently asked questions](faq.md)
 
 - [Installing and updating](#installing-and-updating)
+- [The dashboard](#the-dashboard)
 - [Making an article](#making-an-article)
-- [Inserting a document in an article](#inserting-a-document-in-an-article)
+- [Adding a document to an existing article](#adding-a-document-to-an-existing-article)
 - [Checking the images](#checking-the-images)
 - [What comes along, per file type](#what-comes-along-per-file-type)
 - [Scanned PDFs](#scanned-pdfs)
@@ -19,20 +20,37 @@
 
 New versions appear under System > Update > Extensions. Versions before 1.3.0 do not look for updates; install the latest version over them by hand once.
 
+## The dashboard
+
+![The dashboard](images/dashboard.png)
+
+Components > DocumentToArticle opens the dashboard. From there you make a new article or add a document to an existing one. You also see the last articles made from a document, and the articles in which images are still missing. Articles made before version 1.4.0 are not in the first list.
+
+Administrators also see whether the site is ready: which file types are on, how large a document can be, and whether images can be stored.
+
 ## Making an article
 
 ![Choosing a document](images/import.png)
 
-1. Go to Components > DocumentToArticle.
+1. Go to Components > DocumentToArticle and click **Make a new article**.
 2. Choose a document and a category.
 3. Leave the title empty to use the title in the document. If it has none, the name of the file is used.
-4. Click **Create article**.
+4. Click **Convert document**.
 
 The article opens in the normal edit screen. It is not published yet, so you can check it first.
 
 ![The article that was made](images/article.png)
 
-## Inserting a document in an article
+## Adding a document to an existing article
+
+**At the start or the end of the article**
+
+1. Go to Components > DocumentToArticle and click **Add to an existing article**.
+2. Choose the document and the article, and whether it goes at the start or at the end.
+3. Click **Convert document**. The article opens with the document in it.
+4. Check it and save. If you choose Close, the article stays as it was.
+
+**In the middle of the text**
 
 1. Open the article in the administrator area.
 2. Put the cursor where the document has to go.
@@ -42,7 +60,7 @@ The article opens in the normal edit screen. It is not published yet, so you can
 
 What was already there stays. The title of the document becomes a heading.
 
-The images are stored on the site right away, also when you do not save the article afterwards. In that case, remove them in Media. The button only works in the administrator area, not when editing on the site itself.
+The images are stored on the site right away, also when you do not save the article afterwards. In that case, remove them in Media. Both ways only work in the administrator area, not when editing on the site itself.
 
 ## Checking the images
 
@@ -52,7 +70,7 @@ If something is wrong with the images, this screen appears first. It shows image
 
 - Choose all missing files at once. They find their place by their name.
 - Or choose a file for one image.
-- Or skip it. The articles in which images are still missing are listed under the import form.
+- Or skip it. The articles in which images are still missing are listed on the dashboard.
 
 If you do not need an image, remove the text between square brackets in the article.
 
@@ -120,15 +138,22 @@ Go to Components > DocumentToArticle > Options.
 
 | Option | Default | What it does |
 |---|---|---|
-| Allow web pages (.html) | No | Allows .html files |
+| File types | All on, except web pages (.html) | Which files people may convert. Other files are refused. |
+| Category that is already chosen | None | Filled in on the form. You can still choose another one. |
+| Access | Default of the site | Who can see new articles once they are published |
+| "Read more" after this many paragraphs | 0 | Puts a "Read more" in new articles. 0 means none. |
+| Look of tables | Plain | Stripes, lines or both. Needs a template that uses Bootstrap, such as Cassiopeia. |
+| Scroll wide tables on small screens | No | Lets a wide table scroll sideways on a phone. Needs Bootstrap too. |
 | Folder for images | `documents` | Folder inside `images`. Every document gets its own folder in it. |
 | Largest width in pixels | 1600 | Wider photos are made smaller. 0 keeps every photo as it is. |
+
+New articles are always unpublished. There is no option to change that.
 
 Super Users and Administrators can use the extension right away. To let another group use it, give that group **Access Administration Interface** under Options > Permissions. Users also need the right to create articles in the category they choose.
 
 ## Safety and privacy
 
-- The document itself is not kept on your site.
+- The document itself is not kept on your site. For the dashboard, only the type of document, the date and the article are remembered.
 - No document is sent to an outside service. A PDF does not even go to your own server: your browser reads it and only sends the text and pictures.
 - Macros are never run or copied. You are told when they were left out.
 - Damaged files and files made to attack a site are refused.

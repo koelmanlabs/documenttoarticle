@@ -18,7 +18,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
     await page.waitForSelector('#sidebarmenu');
     return page;
   };
-  const open = page => page.goto(base + '/administrator/index.php?option=com_documenttoarticle');
+  const open = page => page.goto(base + '/administrator/index.php?option=com_documenttoarticle&view=import');
   const send = async (page, file, title = '') => {
     await open(page);
     await page.setInputFiles('#jform_document', file.name ? file : docs + '/' + file);
@@ -122,8 +122,8 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   ok('remote image replaced', (await rows()).length === total - 2, await rows());
   await place();
   ok('nothing chosen', /not chosen an image|nog geen afbeelding/.test(await message(admin)), await message(admin));
-  await open(admin);
-  ok('import screen shows unfinished articles', await admin.locator('main a', { hasText: 'Handleiding voor de moestuin' }).count() === 1);
+  await admin.goto(base + '/administrator/index.php?option=com_documenttoarticle');
+  ok('dashboard shows unfinished articles', await admin.locator('#document-unfinished a', { hasText: 'Handleiding voor de moestuin' }).count() === 1);
   await admin.goto(base + '/administrator/index.php?option=com_content&task=article.edit&id=' + repair.match(/id=(\d+)/)[1]);
   await admin.waitForSelector('#jform_title');
   const repaired = await text(admin);

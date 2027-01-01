@@ -1,5 +1,11 @@
 # Changes
 
+## 1.4.0
+
+- A dashboard with the last articles made from a document, missing images, and a check of the site.
+- Add a document to an existing article without opening the editor first: choose the article, and the start or the end. Nothing changes until you save.
+- Options to switch each file type on or off, to choose a category and access level beforehand, to place a "Read more", and for the look of tables.
+
 ## 1.3.1
 
 - The name is now written as one word: DocumentToArticle, or DTA for short. Nothing else changes, and you can install it over the previous version.

@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<form>
-	<field name="document" type="file" label="COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT" description="COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT_DESC" accept=".docx,.docm,.odt,.pdf,.xlsx,.xlsm,.ods,.csv,.md,.markdown,.txt" required="true" />
-	<field name="catid" type="category" extension="com_content" action="core.create" label="JCATEGORY" required="true" />
-	<field name="title" type="text" label="JGLOBAL_TITLE" description="COM_DOCUMENTTOARTICLE_FIELD_TITLE_DESC" maxlength="255" filter="string" />
+<form addfieldprefix="Joomla\Component\Content\Administrator\Field">
+	<field name="document" type="file" label="COM_DOCUMENTTOARTICLE_FIELD_DOCUMENT" required="true" />
+	<field name="target" type="radio" class="btn-group" layout="joomla.form.field.radio.buttons" default="new" label="COM_DOCUMENTTOARTICLE_FIELD_TARGET">
+		<option value="new">COM_DOCUMENTTOARTICLE_TARGET_NEW</option>
+		<option value="existing">COM_DOCUMENTTOARTICLE_TARGET_EXISTING</option>
+	</field>
+	<field name="catid" type="category" extension="com_content" action="core.create" label="JCATEGORY" showon="target:new" />
+	<field name="title" type="text" label="JGLOBAL_TITLE" description="COM_DOCUMENTTOARTICLE_FIELD_TITLE_DESC" maxlength="255" filter="string" showon="target:new" />
+	<field name="article" type="modal_article" label="COM_DOCUMENTTOARTICLE_FIELD_ARTICLE" select="true" new="false" edit="false" clear="true" showon="target:existing" />
+	<field name="position" type="radio" class="btn-group" layout="joomla.form.field.radio.buttons" default="end" label="COM_DOCUMENTTOARTICLE_FIELD_POSITION" description="COM_DOCUMENTTOARTICLE_FIELD_POSITION_DESC" showon="target:existing">
+		<option value="end">COM_DOCUMENTTOARTICLE_POSITION_END</option>
+		<option value="start">COM_DOCUMENTTOARTICLE_POSITION_START</option>
+	</field>
 </form>

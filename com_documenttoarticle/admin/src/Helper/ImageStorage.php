@@ -23,6 +23,16 @@ final class ImageStorage
     /** Larger pictures need more memory to change than most websites have. */
     private const MAX_PIXELS = 40000000;
 
+    /** Whether new images can be stored. */
+    public static function isWritable(): bool
+    {
+        $root   = JPATH_ROOT . '/' . trim(ComponentHelper::getParams('com_media')->get('image_path', 'images'), '/');
+        $base   = trim(preg_replace('#[^\w/-]+#', '', (string) ComponentHelper::getParams('com_documenttoarticle')->get('image_folder', 'documents')) ?? '', '/');
+        $folder = $base !== '' && is_dir($root . '/' . $base) ? $root . '/' . $base : $root;
+
+        return is_dir($folder) && is_writable($folder);
+    }
+
     /**
      * Stores the images in a new folder.
      *

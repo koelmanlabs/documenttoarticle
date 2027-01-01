@@ -6,7 +6,7 @@
  */
 
 const version = new URL(import.meta.url).search;
-const { width, limit, ocr } = Joomla.getOptions('com_documenttoarticle');
+const { width, limit, ocr, pdf } = Joomla.getOptions('com_documenttoarticle');
 const known = { PASSWORD: 'ERROR_PASSWORD', DAMAGED: 'ERROR_DAMAGED', TOO_LONG: 'ERROR_TOO_LONG', SCANNED: ocr ? 'ERROR_PDF_UNREADABLE' : 'ERROR_PDF_SCANNED' };
 
 export const say = (key, ...values) => values.reduce((text, value) => text.replace(/%[ds]/, value), Joomla.Text._('COM_DOCUMENTTOARTICLE_' + key));
@@ -18,6 +18,10 @@ export const explain = error => say(error.code || known[error.message] || 'ERROR
 export const isPdf = async file => /\.pdf$/i.test(file.name) || new TextDecoder().decode(await file.slice(0, 5).arrayBuffer()) === '%PDF-';
 
 export const readPdf = async (file, status) => {
+  if (!pdf) {
+    throw Object.assign(new Error(), { code: 'ERROR_TYPE_OFF' });
+  }
+
   status.hidden = false;
   status.textContent = say('PDF_START');
   const { read } = await import('./pdf-reader.js' + version);

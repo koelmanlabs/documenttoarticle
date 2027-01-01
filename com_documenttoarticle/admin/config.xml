@@ -1,7 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <config>
-	<fieldset name="files" label="COM_DOCUMENTTOARTICLE_CONFIG_FILES">
-		<field name="allow_html" type="radio" layout="joomla.form.field.radio.switcher" default="0" label="COM_DOCUMENTTOARTICLE_CONFIG_HTML" description="COM_DOCUMENTTOARTICLE_CONFIG_HTML_DESC" filter="uint">
+	<fieldset name="files" label="COM_DOCUMENTTOARTICLE_CONFIG_FILES" description="COM_DOCUMENTTOARTICLE_CONFIG_FILES_DESC">
+		<field name="allow_docx" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_DOCX" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_odt" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_ODT" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_pdf" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_PDF" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_xlsx" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_XLSX" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_ods" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_ODS" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_csv" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_CSV" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_txt" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_TXT" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_md" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="COM_DOCUMENTTOARTICLE_TYPE_MD" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+		<field name="allow_html" type="radio" layout="joomla.form.field.radio.switcher" default="0" label="COM_DOCUMENTTOARTICLE_TYPE_HTML" description="COM_DOCUMENTTOARTICLE_CONFIG_HTML_DESC" filter="uint">
+			<option value="0">JNO</option>
+			<option value="1">JYES</option>
+		</field>
+	</fieldset>
+	<fieldset name="article" label="COM_DOCUMENTTOARTICLE_CONFIG_ARTICLE">
+		<field name="category" type="category" extension="com_content" label="COM_DOCUMENTTOARTICLE_CONFIG_CATEGORY" description="COM_DOCUMENTTOARTICLE_CONFIG_CATEGORY_DESC" filter="uint">
+			<option value="0">JNONE</option>
+		</field>
+		<field name="access" type="accesslevel" label="JFIELD_ACCESS_LABEL" default="0" filter="uint">
+			<option value="0">COM_DOCUMENTTOARTICLE_CONFIG_ACCESS_SITE</option>
+		</field>
+		<field name="read_more" type="number" default="0" min="0" max="50" label="COM_DOCUMENTTOARTICLE_CONFIG_READMORE" description="COM_DOCUMENTTOARTICLE_CONFIG_READMORE_DESC" filter="uint" />
+	</fieldset>
+	<fieldset name="tables" label="COM_DOCUMENTTOARTICLE_CONFIG_TABLES">
+		<field name="table_style" type="list" default="plain" label="COM_DOCUMENTTOARTICLE_CONFIG_TABLE_STYLE" description="COM_DOCUMENTTOARTICLE_CONFIG_TABLE_STYLE_DESC" filter="cmd">
+			<option value="plain">COM_DOCUMENTTOARTICLE_TABLE_PLAIN</option>
+			<option value="striped">COM_DOCUMENTTOARTICLE_TABLE_STRIPED</option>
+			<option value="bordered">COM_DOCUMENTTOARTICLE_TABLE_BORDERED</option>
+			<option value="both">COM_DOCUMENTTOARTICLE_TABLE_BOTH</option>
+		</field>
+		<field name="table_scroll" type="radio" layout="joomla.form.field.radio.switcher" default="0" label="COM_DOCUMENTTOARTICLE_CONFIG_TABLE_SCROLL" description="COM_DOCUMENTTOARTICLE_CONFIG_TABLE_SCROLL_DESC" filter="uint">
 			<option value="0">JNO</option>
 			<option value="1">JYES</option>
 		</field>

@@ -34,7 +34,7 @@ Geef ze in het document de stijl Kop 1, 2 of 3. Zodra een document één echte k
 Met opzet. Het artikel volgt de stijl van je site, zodat al je artikelen er hetzelfde uitzien.
 
 **Er ontbreekt een afbeelding.**
-Ga naar Componenten > DocumentToArticle en klik onderaan op het artikel in de lijst. Daar kun je de afbeelding alsnog toevoegen.
+Ga naar Componenten > DocumentToArticle en klik op het artikel in de lijst met ontbrekende afbeeldingen. Daar kun je de afbeelding alsnog toevoegen.
 
 **Kan ik meer documenten tegelijk omzetten?**
 Nee, één tegelijk.
@@ -44,6 +44,9 @@ DocumentToArticle is gemaakt voor documenten. Het kan wel een losse webpagina le
 
 **Kunnen bezoekers of auteurs het op de site zelf gebruiken?**
 Nee, alleen in het beheer.
+
+**Hoe zet ik een document in een artikel dat al bestaat?**
+Ga naar Componenten > DocumentToArticle en klik op Toevoegen aan bestaand artikel. Moet het midden in de tekst komen, gebruik dan de knop Document invoegen in de editor.
 
 **Ik zie de knop Document invoegen niet.**
 Bij TinyMCE staat die onder CMS inhoud. Staat hij daar niet, kijk dan of je DocumentToArticle mag gebruiken, en of de plugin "Knop - DocumentToArticle" aanstaat bij Systeem > Beheren > Plugins.
@@ -62,8 +65,8 @@ Open het in Word of LibreOffice en sla het op als .docx.
 **Het document heeft een wachtwoord.**
 Sla het eerst op zonder wachtwoord.
 
-**Webpagina's (.html) staan uit op deze site.**
-Een beheerder kan ze toestaan bij Opties > Bestandssoorten.
+**Bestanden van deze soort staan uit op deze site.**
+Een beheerder kan ze toestaan bij Opties > Bestandssoorten. Webpagina's (.html) staan standaard uit.
 
 **Deze pdf is waarschijnlijk een scan.**
 Installeer de [tekstherkenning](handleiding.md#gescande-pdfs), of gebruik het oorspronkelijke document.

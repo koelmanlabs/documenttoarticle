@@ -34,7 +34,7 @@ Give them the style Heading 1, 2 or 3 in the document. As soon as a document has
 On purpose. The article follows the style of your site, so that all your articles look alike.
 
 **An image is missing.**
-Go to Components > DocumentToArticle and click the article in the list at the bottom. There you can still add it.
+Go to Components > DocumentToArticle and click the article in the list of missing images. There you can still add it.
 
 **Can I convert several documents at once?**
 No, one at a time.
@@ -44,6 +44,9 @@ DocumentToArticle is made for documents. It can read a single web page, but that
 
 **Can visitors or authors use it on the front of the site?**
 No, only in the administrator area.
+
+**How do I put a document in an article that already exists?**
+Go to Components > DocumentToArticle and click Add to an existing article. To put it in the middle of the text, use the button Insert document in the editor.
 
 **I do not see the button Insert document.**
 In TinyMCE it is under CMS Content. If it is not there, check that you have permission to use DocumentToArticle, and that the plugin "Button - DocumentToArticle" is enabled under System > Manage > Plugins.
@@ -62,8 +65,8 @@ Open it in Word or LibreOffice and save it as .docx.
 **The document has a password.**
 Save it without a password first.
 
-**Web pages (.html) are switched off on this site.**
-An administrator can allow them under Options > File types.
+**Files of this type are switched off on this website.**
+An administrator can allow them under Options > File types. Web pages (.html) are off by default.
 
 **This PDF probably is a scan.**
 Install [Text Recognition for DocumentToArticle](manual.md#scanned-pdfs), or use the original document.

@@ -23,7 +23,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
 
   const message = async () => (await page.locator('joomla-alert').allInnerTexts()).join(' | ');
   const convert = async file => {
-    await page.goto(base + '/administrator/index.php?option=com_documenttoarticle');
+    await page.goto(base + '/administrator/index.php?option=com_documenttoarticle&view=import');
     await page.setInputFiles('#jform_document', docs + '/' + file);
     await page.selectOption('#jform_catid', '2');
     sent.length = 0;
