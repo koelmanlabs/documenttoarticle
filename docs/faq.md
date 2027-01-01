@@ -1,4 +1,4 @@
-# Frequently asked questions
+# Frequently asked questions about DocumentToArticle (DTA)
 
 [Nederlandse versie](nl/veelgestelde-vragen.md) · [Manual](manual.md)
 
@@ -34,16 +34,19 @@ Give them the style Heading 1, 2 or 3 in the document. As soon as a document has
 On purpose. The article follows the style of your site, so that all your articles look alike.
 
 **An image is missing.**
-Go to Components > Document To Article and click the article in the list at the bottom. There you can still add it.
+Go to Components > DocumentToArticle and click the article in the list at the bottom. There you can still add it.
 
 **Can I convert several documents at once?**
 No, one at a time.
+
+**Can I move an old website made of HTML pages to Joomla?**
+DocumentToArticle is made for documents. It can read a single web page, but that is off by default and has to be allowed by an administrator. For a whole website, have a look at [HTML 2 Articles](https://extensions.joomla.org/extension/html-2-articles/) by Barnaby Dixon. That paid extension for Joomla 5 and 6 is made for this and imports many pages at once. We have no ties with it and have not tested it.
 
 **Can visitors or authors use it on the front of the site?**
 No, only in the administrator area.
 
 **I do not see the button Insert document.**
-In TinyMCE it is under CMS Content. If it is not there, check that you have permission to use Document To Article, and that the plugin "plg_editors-xtd_documenttoarticle" is enabled under System > Manage > Plugins.
+In TinyMCE it is under CMS Content. If it is not there, check that you have permission to use DocumentToArticle, and that the plugin "Button - DocumentToArticle" is enabled under System > Manage > Plugins.
 
 **Where are the images?**
 In `images/documents`, in a folder with the name of the article. You can choose another folder under Options.
@@ -63,7 +66,7 @@ Save it without a password first.
 An administrator can allow them under Options > File types.
 
 **This PDF probably is a scan.**
-Install [Text Recognition for Document To Article](manual.md#scanned-pdfs), or use the original document.
+Install [Text Recognition for DocumentToArticle](manual.md#scanned-pdfs), or use the original document.
 
 **The document contains text between braces.**
 Joomla plugins can act on text such as `{loadposition x}`. Check that it is meant to be there.

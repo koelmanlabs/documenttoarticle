@@ -280,7 +280,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await insert('md/rijk.md');
   inserted = await content();
   ok('word, pdf and markdown inserted', (inserted.match(/Zomerfeest van de vereniging/g) || []).length === 2 && (inserted.match(/src="images\/documents\//g) || []).length >= 4 && inserted.includes('<h2>Handleiding voor de ') && inserted.includes('data-document-image'), inserted);
-  ok('told about missing images', /plan tuin/.test(await message(admin)) && /Document To Article/.test(await message(admin)), await message(admin));
+  ok('told about missing images', /plan tuin/.test(await message(admin)) && /DocumentToArticle/.test(await message(admin)), await message(admin));
   ok('nothing dangerous inserted', !/<script|javascript:|onclick|<img[^>]*onerror|\[\[document/i.test(inserted), inserted);
   const window1 = await insert('sheet/groot.csv', false);
   await window1.locator('joomla-alert').waitFor();

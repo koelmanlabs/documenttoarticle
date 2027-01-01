@@ -1,7 +1,7 @@
 /**
  * Recognises the text in a picture of a page, with Tesseract.js. Everything happens in the browser of the user.
  *
- * The result has the same shape as what Document To Article reads from a page with real text, so that the same code
+ * The result has the same shape as what DocumentToArticle reads from a page with real text, so that the same code
  * finds the paragraphs, headings, lists and tables in it.
  *
  * @copyright  (C) 2026 Koelmanlabs

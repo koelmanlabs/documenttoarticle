@@ -1,4 +1,4 @@
-# Veelgestelde vragen
+# Veelgestelde vragen over DocumentToArticle (DTA)
 
 [English version](../faq.md) · [Handleiding](handleiding.md)
 
@@ -34,16 +34,19 @@ Geef ze in het document de stijl Kop 1, 2 of 3. Zodra een document één echte k
 Met opzet. Het artikel volgt de stijl van je site, zodat al je artikelen er hetzelfde uitzien.
 
 **Er ontbreekt een afbeelding.**
-Ga naar Componenten > Document To Article en klik onderaan op het artikel in de lijst. Daar kun je de afbeelding alsnog toevoegen.
+Ga naar Componenten > DocumentToArticle en klik onderaan op het artikel in de lijst. Daar kun je de afbeelding alsnog toevoegen.
 
 **Kan ik meer documenten tegelijk omzetten?**
 Nee, één tegelijk.
+
+**Kan ik een oude website van HTML-pagina's overzetten naar Joomla?**
+DocumentToArticle is gemaakt voor documenten. Het kan wel een losse webpagina lezen, maar dat staat standaard uit en moet een beheerder eerst toestaan. Kijk voor een hele website eens naar [HTML 2 Articles](https://extensions.joomla.org/extension/html-2-articles/) van Barnaby Dixon. Die betaalde extensie voor Joomla 5 en 6 is daarvoor gemaakt en zet veel pagina's tegelijk over. Wij hebben er geen banden mee en hebben die niet getest.
 
 **Kunnen bezoekers of auteurs het op de site zelf gebruiken?**
 Nee, alleen in het beheer.
 
 **Ik zie de knop Document invoegen niet.**
-Bij TinyMCE staat die onder CMS inhoud. Staat hij daar niet, kijk dan of je Document To Article mag gebruiken, en of de plugin "plg_editors-xtd_documenttoarticle" aanstaat bij Systeem > Beheren > Plugins.
+Bij TinyMCE staat die onder CMS inhoud. Staat hij daar niet, kijk dan of je DocumentToArticle mag gebruiken, en of de plugin "Knop - DocumentToArticle" aanstaat bij Systeem > Beheren > Plugins.
 
 **Waar staan de afbeeldingen?**
 In `images/documents`, in een map met de naam van het artikel. Bij Opties kun je een andere map kiezen.

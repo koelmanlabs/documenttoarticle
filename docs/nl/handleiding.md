@@ -1,4 +1,4 @@
-# Handleiding
+# Handleiding van DocumentToArticle (DTA)
 
 [English version](../manual.md) · [Veelgestelde vragen](veelgestelde-vragen.md)
 
@@ -17,11 +17,11 @@
 1. Download `pkg_documenttoarticle-x.y.z.zip` bij [Releases](https://github.com/koelmanlabs/documenttoarticle/releases).
 2. Ga naar Systeem > Installeren > Extensies en upload het bestand.
 
-Nieuwe versies verschijnen bij Systeem > Bijwerken > Extensies. Versies van vóór 1.3.0 zoeken niet naar updates; installeer 1.3.0 daar één keer zelf overheen.
+Nieuwe versies verschijnen bij Systeem > Bijwerken > Extensies. Versies van vóór 1.3.0 zoeken niet naar updates; installeer de nieuwste versie daar één keer zelf overheen.
 
 ## Een artikel maken
 
-1. Ga naar Componenten > Document To Article.
+1. Ga naar Componenten > DocumentToArticle.
 2. Kies een document en een categorie.
 3. Laat de titel leeg om de titel uit het document te gebruiken. Heeft het document geen titel, dan wordt het de naam van het bestand.
 4. Klik op **Artikel maken**.
@@ -99,7 +99,7 @@ Deze staan **standaard uit**, omdat ze de meeste voorzichtigheid vragen. Een beh
 
 ## Gescande pdf's
 
-Een scan is een foto van een bladzijde en bevat geen tekst. Installeer om die te lezen `plg_documenttoarticle_ocr-x.y.z.zip`, na Document To Article. Dat bestand is ongeveer 7,5 MB en staat na het installeren meteen aan. Kies daarna een gescande pdf net als elke andere.
+Een scan is een foto van een bladzijde en bevat geen tekst. Installeer om die te lezen `plg_documenttoarticle_ocr-x.y.z.zip`, na DocumentToArticle. Dat bestand is ongeveer 7,5 MB en staat na het installeren meteen aan. Kies daarna een gescande pdf net als elke andere.
 
 - Je eigen browser leest de scan. Dat duurt een paar seconden per bladzijde.
 - **Lees het resultaat altijd na.** Letters en cijfers kunnen verkeerd zijn. Een melding noemt de herkende bladzijden.
@@ -110,7 +110,7 @@ Is het bestand te groot voor je server, verhoog dan `upload_max_filesize` en `po
 
 ## Opties en rechten
 
-Ga naar Componenten > Document To Article > Opties.
+Ga naar Componenten > DocumentToArticle > Opties.
 
 | Optie | Standaard | Wat het doet |
 |---|---|---|
@@ -133,4 +133,4 @@ Dit is geen virusscanner.
 
 ## Verwijderen
 
-Ga naar Systeem > Beheren > Extensies, zoek op Document To Article en verwijder het pakket. Gebruik je de tekstherkenning, verwijder die dan eerst. Je artikelen en de afbeeldingen daarin blijven staan.
+Ga naar Systeem > Beheren > Extensies, zoek op DocumentToArticle en verwijder het pakket. Gebruik je de tekstherkenning, verwijder die dan eerst. Je artikelen en de afbeeldingen daarin blijven staan.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the package and writes updates/*.xml, which Joomla reads to find new versions.
 #
-# ./release.sh      only Document To Article
+# ./release.sh      only DocumentToArticle
 # ./release.sh ocr  the text recognition too; give it the same version number, as it goes in the same release
 #
 # Order for a new version: raise the <version> in the manifests, run this script, publish the GitHub release
@@ -47,12 +47,12 @@ XML
 }
 
 main=$(version pkg/pkg_documenttoarticle.xml)
-write pkg_documenttoarticle pkg_documenttoarticle package 'Document To Article' "$main" "v$main" \
+write pkg_documenttoarticle pkg_documenttoarticle package 'DocumentToArticle' "$main" "v$main" \
 	'Turns a document, a PDF or a spreadsheet into a Joomla article.' ''
 
 if [ "$1" = ocr ]; then
 	[ "$(version plg_documenttoarticle_ocr/ocr.xml)" = "$main" ] || { echo "The versions differ" >&2; exit 1; }
-	write plg_documenttoarticle_ocr ocr plugin 'Text Recognition for Document To Article' "$main" "v$main" \
+	write plg_documenttoarticle_ocr ocr plugin 'Text Recognition for DocumentToArticle' "$main" "v$main" \
 		'Recognises the text in scanned PDFs.' '		<folder>documenttoarticle</folder>
 '
 fi

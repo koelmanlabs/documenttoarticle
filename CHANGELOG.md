@@ -1,5 +1,9 @@
 # Changes
 
+## 1.3.1
+
+- The name is now written as one word: DocumentToArticle, or DTA for short. Nothing else changes, and you can install it over the previous version.
+
 ## 1.3.0
 
 - Joomla now finds new versions by itself, under System > Update > Extensions.

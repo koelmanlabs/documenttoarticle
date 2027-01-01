@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <updates>
 	<update>
-		<name>Text Recognition for Document To Article</name>
+		<name>Text Recognition for DocumentToArticle</name>
 		<description>Recognises the text in scanned PDFs.</description>
 		<element>ocr</element>
 		<type>plugin</type>
 		<folder>documenttoarticle</folder>
-		<version>1.3.0</version>
+		<version>1.3.1</version>
 		<client>site</client>
-		<infourl title="Text Recognition for Document To Article 1.3.0">https://github.com/koelmanlabs/documenttoarticle/releases/tag/v1.3.0</infourl>
+		<infourl title="Text Recognition for DocumentToArticle 1.3.1">https://github.com/koelmanlabs/documenttoarticle/releases/tag/v1.3.1</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://github.com/koelmanlabs/documenttoarticle/releases/download/v1.3.0/plg_documenttoarticle_ocr-1.3.0.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://github.com/koelmanlabs/documenttoarticle/releases/download/v1.3.1/plg_documenttoarticle_ocr-1.3.1.zip</downloadurl>
 		</downloads>
-		<sha256>0ecfa6706b5ea72ec407eb22fe123363a6bc3a76da01e5489bf1007e72a1743e</sha256>
+		<sha256>e221e1c5beeb3bbe5bb54db8b019d428e595a5d411e48057889f94972e34725b</sha256>
 		<tags>
 			<tag>stable</tag>
 		</tags>

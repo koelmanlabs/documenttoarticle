@@ -1,6 +1,6 @@
-# Document To Article
+# DocumentToArticle
 
-An extension for Joomla 5 and 6 that turns a document into an article. Choose a Word, LibreOffice or OpenOffice file, a PDF, a spreadsheet or a text file, and you get a clean Joomla article with headings, lists, tables, links and pictures.
+DocumentToArticle (DTA) is an extension for Joomla 5 and 6 that turns a document into an article. Choose a Word, LibreOffice or OpenOffice file, a PDF, a spreadsheet or a text file, and you get a clean Joomla article with headings, lists, tables, links and pictures.
 
 ![The screen where you choose a document](docs/images/import.png)
 
@@ -12,7 +12,7 @@ An extension for Joomla 5 and 6 that turns a document into an article. Choose a 
 - Does the work on your own site and in your own browser. No document is sent to an outside service, and no account is needed.
 - Speaks English and Dutch.
 
-Text in scanned PDFs needs a separate add-on, [Text Recognition for Document To Article](docs/manual.md#scanned-pdfs).
+Text in scanned PDFs needs a separate add-on, [Text Recognition for DocumentToArticle](docs/manual.md#scanned-pdfs).
 
 ## Documentation
 
@@ -34,7 +34,7 @@ Text in scanned PDFs needs a separate add-on, [Text Recognition for Document To 
 
 1. Download `pkg_documenttoarticle-x.y.z.zip` from [Releases](https://github.com/koelmanlabs/documenttoarticle/releases).
 2. In Joomla, go to System > Install > Extensions and upload the file.
-3. Go to Components > Document To Article.
+3. Go to Components > DocumentToArticle.
 
 Later versions appear under System > Update > Extensions.
 

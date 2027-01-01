@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <extension type="plugin" group="documenttoarticle" method="upgrade">
 	<name>plg_documenttoarticle_ocr</name>
-	<version>1.3.0</version>
+	<version>1.3.1</version>
 	<creationDate>2026-12</creationDate>
 	<author>Koelmanlabs</author>
 	<authorUrl>https://github.com/koelmanlabs</authorUrl>
@@ -26,6 +26,6 @@
 		<language tag="nl-NL">nl-NL/plg_documenttoarticle_ocr.sys.ini</language>
 	</languages>
 	<updateservers>
-		<server type="extension" priority="1" name="Text Recognition for Document To Article">https://raw.githubusercontent.com/koelmanlabs/documenttoarticle/main/updates/plg_documenttoarticle_ocr.xml</server>
+		<server type="extension" priority="1" name="Text Recognition for DocumentToArticle">https://raw.githubusercontent.com/koelmanlabs/documenttoarticle/main/updates/plg_documenttoarticle_ocr.xml</server>
 	</updateservers>
 </extension>

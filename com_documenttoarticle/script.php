@@ -1,7 +1,7 @@
 <?php
 
 /**
- * @package    Document To Article
+ * @package    DocumentToArticle
  * @copyright  (C) 2026 Koelmanlabs
  * @license    GNU General Public License version 3 or later; see https://www.gnu.org/licenses/gpl-3.0.html
  */
@@ -18,7 +18,7 @@ return new class () extends InstallerScript {
     public function preflight($type, $parent)
     {
         if ($type !== 'uninstall' && (!class_exists(\ZipArchive::class) || !class_exists(\DOMDocument::class))) {
-            throw new \RuntimeException('Document To Article needs the PHP extensions "zip" and "dom". Ask your web host to turn them on.');
+            throw new \RuntimeException('DocumentToArticle needs the PHP extensions "zip" and "dom". Ask your web host to turn them on.');
         }
 
         return parent::preflight($type, $parent);

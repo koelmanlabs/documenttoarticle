@@ -1,4 +1,4 @@
-# Manual
+# Manual of DocumentToArticle (DTA)
 
 [Nederlandse versie](nl/handleiding.md) · [Frequently asked questions](faq.md)
 
@@ -17,13 +17,13 @@
 1. Download `pkg_documenttoarticle-x.y.z.zip` from [Releases](https://github.com/koelmanlabs/documenttoarticle/releases).
 2. Go to System > Install > Extensions and upload the file.
 
-New versions appear under System > Update > Extensions. Versions before 1.3.0 do not look for updates; install 1.3.0 over them by hand once.
+New versions appear under System > Update > Extensions. Versions before 1.3.0 do not look for updates; install the latest version over them by hand once.
 
 ## Making an article
 
 ![Choosing a document](images/import.png)
 
-1. Go to Components > Document To Article.
+1. Go to Components > DocumentToArticle.
 2. Choose a document and a category.
 3. Leave the title empty to use the title in the document. If it has none, the name of the file is used.
 4. Click **Create article**.
@@ -105,7 +105,7 @@ These are **off by default**, because they need the most care. An administrator 
 
 ## Scanned PDFs
 
-A scan is a photo of a page and contains no text. To read it, install `plg_documenttoarticle_ocr-x.y.z.zip` after Document To Article. It is about 7.5 MB and switches itself on. Then choose a scanned PDF like any other.
+A scan is a photo of a page and contains no text. To read it, install `plg_documenttoarticle_ocr-x.y.z.zip` after DocumentToArticle. It is about 7.5 MB and switches itself on. Then choose a scanned PDF like any other.
 
 - Your own browser reads the scan. That takes a few seconds per page.
 - **Always check the result.** Letters and figures can be wrong. A message tells you which pages were recognised.
@@ -116,7 +116,7 @@ If the file is too large for your server, raise `upload_max_filesize` and `post_
 
 ## Options and permissions
 
-Go to Components > Document To Article > Options.
+Go to Components > DocumentToArticle > Options.
 
 | Option | Default | What it does |
 |---|---|---|
@@ -139,4 +139,4 @@ This is not a virus scanner.
 
 ## Uninstalling
 
-Go to System > Manage > Extensions, search for Document To Article and uninstall the package. If you use the text recognition, uninstall that first. Your articles and their images stay.
+Go to System > Manage > Extensions, search for DocumentToArticle and uninstall the package. If you use the text recognition, uninstall that first. Your articles and their images stay.
