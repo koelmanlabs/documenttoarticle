@@ -7,6 +7,7 @@
 - [Een artikel maken](#een-artikel-maken)
 - [Meer documenten tegelijk](#meer-documenten-tegelijk)
 - [Een document toevoegen aan een bestaand artikel](#een-document-toevoegen-aan-een-bestaand-artikel)
+- [Een artikel bijwerken met een nieuwe versie van het document](#een-artikel-bijwerken-met-een-nieuwe-versie-van-het-document)
 - [Afbeeldingen nakijken](#afbeeldingen-nakijken)
 - [Wat komt mee, per bestandssoort](#wat-komt-mee-per-bestandssoort)
 - [Gescande pdf's](#gescande-pdfs)
@@ -23,7 +24,7 @@ Nieuwe versies verschijnen bij Systeem > Bijwerken > Extensies. Versies van vó�
 
 ## Het dashboard
 
-Componenten > DocumentToArticle opent het dashboard. Vandaar maak je een nieuw artikel of voeg je een document toe aan een bestaand artikel. Je ziet er ook de laatste artikelen die uit een document zijn gemaakt, en de artikelen waarin nog afbeeldingen ontbreken. Artikelen van vóór versie 1.4.0 staan niet in de eerste lijst.
+Componenten > DocumentToArticle opent het dashboard. Vandaar maak je een nieuw artikel, voeg je een document toe aan een bestaand artikel of werk je een artikel bij. Je ziet er ook de laatste artikelen die uit een document zijn gemaakt, en de artikelen waarin nog afbeeldingen ontbreken. Artikelen van vóór versie 1.4.0 staan niet in de eerste lijst.
 
 Beheerders zien ook of de site er klaar voor is: welke bestandssoorten aan staan, hoe groot een document mag zijn en of afbeeldingen kunnen worden opgeslagen.
 
@@ -62,6 +63,21 @@ De documenten worden één voor één omgezet. In de lijst staat per document ee
 Wat er al stond, blijft staan. De titel van het document wordt een kop.
 
 De afbeeldingen staan meteen op de site, ook als je het artikel daarna niet opslaat. Ruim ze dan op bij Media. Beide manieren werken alleen in het beheer, niet bij bewerken op de site zelf.
+
+## Een artikel bijwerken met een nieuwe versie van het document
+
+Is het document aangepast? Dan hoef je geen nieuw artikel te maken.
+
+1. Ga naar Componenten > DocumentToArticle en klik op **Bestaand artikel bijwerken**. Bij een artikel in de lijst op het dashboard kun je ook op **Bijwerken met nieuwe versie** klikken.
+2. Kies het nieuwe document en het artikel.
+3. Klik op **Document omzetten**. Het artikel opent met de nieuwe tekst in plaats van de oude.
+4. Kijk het na en sla het op. Kies je Sluiten, dan blijft de oude tekst staan.
+
+- De titel, categorie, tags en andere instellingen van het artikel blijven. Het adres ook.
+- **Wat je zelf in de oude tekst hebt aangepast, staat niet in de nieuwe.** Pas het aan in het document, of doe het opnieuw. Staan versies aan bij de opties van Artikelen, dan vind je de oude tekst na het opslaan nog terug bij **Versies**.
+- Afbeeldingen die niet zijn veranderd, worden niet nog eens opgeslagen. Afbeeldingen die je met versie 1.6.0 of nieuwer hebt toegevoegd bij Afbeeldingen nakijken, komen op dezelfde plek terug. Kijk ze na, want in een Word-document kunnen de plekken van grafieken verschuiven.
+- Afbeeldingen die niet meer worden gebruikt, blijven in de map staan. Haal ze weg bij Media als je dat wilt.
+- Een "Lees meer" komt na hetzelfde aantal alinea's als eerst.
 
 ## Afbeeldingen nakijken
 

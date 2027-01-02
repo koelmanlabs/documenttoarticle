@@ -48,6 +48,9 @@ Nee, alleen in het beheer.
 **Hoe zet ik een document in een artikel dat al bestaat?**
 Ga naar Componenten > DocumentToArticle en klik op Toevoegen aan bestaand artikel. Moet het midden in de tekst komen, gebruik dan de knop Document invoegen in de editor.
 
+**Mijn document is aangepast. Moet ik een nieuw artikel maken?**
+Nee. Kies op het dashboard Bestaand artikel bijwerken. Het artikel krijgt de nieuwe tekst en houdt zijn titel, adres en instellingen. Wat je zelf in de oude tekst had aangepast, gaat verloren.
+
 **Ik zie de knop Document invoegen niet.**
 Bij TinyMCE staat die onder CMS inhoud. Staat hij daar niet, kijk dan of je DocumentToArticle mag gebruiken, en of de plugin "Knop - DocumentToArticle" aanstaat bij Systeem > Beheren > Plugins.
 

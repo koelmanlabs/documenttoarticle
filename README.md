@@ -8,6 +8,7 @@ DocumentToArticle (DTA) is an extension for Joomla 5 and 6 that turns a document
 
 - Converts several documents at once, each into its own article.
 - Makes a new article, or adds the document to an article that already exists.
+- Updates an article when the document has changed.
 - Reads `.docx`, `.docm`, `.odt`, `.pdf`, `.xlsx`, `.xlsm`, `.ods`, `.csv`, `.txt` and `.md`. Web pages (`.html`) work too, once an administrator allows them.
 - Lets an administrator choose which file types are allowed.
 - Saves the pictures from the document on your site, and helps you add the ones that are missing.

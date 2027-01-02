@@ -30,13 +30,14 @@ final class ImportController extends BaseController
         $file  = $this->app->getInput()->files->get('jform', [], 'raw')['document'] ?? null;
         $model = $this->getModel('Import');
 
-        $add   = ($data['target'] ?? 'new') === 'existing';
+        $target = \in_array($data['target'] ?? '', ['existing', 'update'], true) ? $data['target'] : 'new';
+        $add    = $target !== 'new';
 
         // Keep the choices, so that nobody has to make them again after a mistake.
         $this->app->setUserState('com_documenttoarticle.import', [
             'catid'    => (int) ($data['catid'] ?? 0),
             'title'    => (string) ($data['title'] ?? ''),
-            'target'   => $add ? 'existing' : 'new',
+            'target'   => $target,
             'article'  => (int) ($data['article'] ?? 0),
             'position' => ($data['position'] ?? 'end') === 'start' ? 'start' : 'end',
         ]);
@@ -59,7 +60,11 @@ final class ImportController extends BaseController
 
         if ($add) {
             $this->app->setUserState('com_documenttoarticle.import.target', 'new');
-            $this->setRedirect(Route::_('index.php?option=com_content&view=article&layout=edit&id=' . $id, false), Text::_('COM_DOCUMENTTOARTICLE_ADDED'), 'warning');
+            $this->setRedirect(Route::_('index.php?option=com_content&view=article&layout=edit&id=' . $id, false), Text::_('COM_DOCUMENTTOARTICLE_' . ($target === 'update' ? 'UPDATED' : 'ADDED')), 'warning');
+
+            if ($model->getKeptImages()) {
+                $this->app->enqueueMessage(Text::plural('COM_DOCUMENTTOARTICLE_N_IMAGES_KEPT', $model->getKeptImages()), 'info');
+            }
 
             foreach ($this->warnings($model, false) as $warning) {
                 $this->app->enqueueMessage($warning, 'warning');

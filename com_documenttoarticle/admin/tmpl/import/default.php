@@ -29,6 +29,7 @@ $this->useScript('import');
 	<ol class="list-group list-group-numbered mt-3" id="document-list" hidden></ol>
 	<p class="mt-3 mb-0" data-showon='[{"field":"jform[target]","values":["new"],"sign":"=","op":""}]'><?php echo Text::_('COM_DOCUMENTTOARTICLE_AFTER'); ?></p>
 	<p class="mt-3 mb-0" data-showon='[{"field":"jform[target]","values":["existing"],"sign":"=","op":""}]'><?php echo Text::_('COM_DOCUMENTTOARTICLE_AFTER_EXISTING'); ?><?php echo $this->hasButton ? ' ' . Text::_('COM_DOCUMENTTOARTICLE_INSERT_ELSEWHERE') : ''; ?></p>
+	<p class="mt-3 mb-0" data-showon='[{"field":"jform[target]","values":["update"],"sign":"=","op":""}]'><?php echo Text::_('COM_DOCUMENTTOARTICLE_AFTER_UPDATE'); ?></p>
 	<input type="hidden" name="task" value="import.import">
 	<?php echo HTMLHelper::_('form.token'); ?>
 </form>

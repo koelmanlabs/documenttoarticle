@@ -27,7 +27,7 @@ Apache-2.0 fits GPL version 3 but not version 2, so the whole is GPL version 3 o
 
 `tests/e2e.js`, `tests/dashboard.js` and `tests/ocr.js` go through the screens of a test site with Playwright. What they need is at the top of each file. The test documents are not in this repository, because some belong to others.
 
-Version 1.5.0 was tested on Joomla 5.0.0 with PHP 8.1 in a subfolder, and on 5.4 and 6.2 with PHP 8.3, with the editors TinyMCE, CodeMirror and None.
+Version 1.6.0 was tested on Joomla 5.0.0 with PHP 8.1 in a subfolder, and on 5.4 and 6.2 with PHP 8.3, with the editors TinyMCE, CodeMirror and None.
 
 Conversion was also tested outside Joomla:
 

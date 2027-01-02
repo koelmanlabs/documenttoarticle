@@ -12,10 +12,12 @@ namespace Koelmanlabs\Component\Documenttoarticle\Administrator\Helper;
 
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\Filesystem\File;
 use Joomla\Filesystem\Folder;
 use Joomla\Filesystem\Path;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionException;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ImageCleaner;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
 
 /** Puts images in the images folder of Joomla: cut, made smaller, and without hidden data. */
 final class ImageStorage
@@ -78,6 +80,38 @@ final class ImageStorage
         }
 
         return [$path, $addresses];
+    }
+
+    /**
+     * Uses images that the website has already, instead of a second copy of them.
+     *
+     * @param string   $folder The folder on the server with the new images.
+     * @param string[] $files  Images that are in the article now.
+     */
+    public static function reuse(string $html, string $folder, array $files): string
+    {
+        $known = [];
+
+        foreach ($files as $file) {
+            $known[sha1_file(JPATH_ROOT . '/' . $file)] ??= $file;
+        }
+
+        $address = trim(str_replace('\\', '/', substr($folder, \strlen(Path::clean(JPATH_ROOT)))), '/');
+
+        foreach (Folder::files($folder) as $file) {
+            $same = $known[sha1_file($folder . '/' . $file)] ?? null;
+
+            if ($same !== null) {
+                $html = str_replace('src="' . $address . '/' . $file . '"', 'src="' . Result::escape(str_replace('%2F', '/', rawurlencode($same))) . '"', $html);
+                File::delete($folder . '/' . $file);
+            }
+        }
+
+        if (!Folder::files($folder)) {
+            Folder::delete($folder);
+        }
+
+        return $html;
     }
 
     /**

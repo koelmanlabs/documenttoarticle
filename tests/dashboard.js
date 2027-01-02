@@ -46,7 +46,7 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
   };
   const choose = async (id, file, position) => {
     await admin.goto(component);
-    await admin.click('#document-start .btn-secondary');
+    await admin.click('#document-start a[href*=existing]');
     await admin.waitForSelector('#jform_target1:checked', { state: 'attached' });
     await admin.setInputFiles('#jform_document', file);
     if (id) await admin.evaluate(value => { document.querySelector('#jform_article_id').value = value; }, id);
@@ -56,7 +56,7 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
   };
 
   await admin.goto(component);
-  ok('dashboard is the first screen', await admin.locator('#document-start a').count() === 2);
+  ok('dashboard is the first screen', await admin.locator('#document-start a').count() === 3);
   ok('empty list', /Nothing here yet|nog niets/.test(await admin.textContent('#document-recent')));
   ok('checks', await admin.locator('#document-checks li').count() === 6, await admin.textContent('#document-checks'));
   ok('texts', !/COM_DOCUMENTTOARTICLE/.test(await admin.textContent('body')));
@@ -178,9 +178,55 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
   await files(plain('a.md', 'a'), plain('b.md', 'b'));
   await admin.click('label[for=jform_target1]');
   await admin.click('main button[type=submit]');
-  ok('only one in an existing article', /only one document|maar één document/.test(await message()), await message());
+  ok('only one in an existing article', /only one document|maar één document|only one document/.test(await message()), await message());
   await choose('', plain('a.md', 'a'));
   ok('one file when adding', !await admin.evaluate(() => document.querySelector('#jform_document').multiple));
+
+  // A new version of a document.
+  const png = name => ({ name, mimeType: 'image/png', buffer: readFileSync(docs + '/logo.png') });
+  await make(real('pandoc.docx'));
+  const report = await admin.inputValue('#jform_id').catch(() => '') || new URL(admin.url()).searchParams.get('id');
+  const pictures = html => [...html.matchAll(/src="(images\/documents\/[^"#]+)/g)].map(match => match[1]);
+  const oldText = await text();
+  const update = async (id, file) => {
+    await admin.goto(component + '&view=import&target=update&article=' + id);
+    await admin.setInputFiles('#jform_document', file);
+    await admin.click('main button[type=submit]');
+    await admin.waitForLoadState('load');
+  };
+  await admin.fill('#jform_title', 'Eigen titel');
+  await admin.evaluate(() => Joomla.submitbutton('article.save'));
+  await admin.waitForURL(/view=articles/);
+  await update(report, real('pandoc.docx'));
+  ok('same document gives the same text', (await text()).replace(/\s+/g, '') === oldText.replace(/\s+/g, '') && await admin.inputValue('#jform_title') === 'Eigen titel', await text());
+  ok('same images are not stored twice', pictures(await text()).length === 2 && pictures(await text()).join() === pictures(oldText).join(), pictures(await text()).join());
+  ok('told that the text is not saved', /not saved yet|nog niet opgeslagen/.test(await message()), await message());
+  await admin.evaluate(() => Joomla.submitbutton('article.cancel'));
+  await admin.waitForURL(/view=articles/);
+
+  await make(plain('verslag.md', '# Verslag\n\nEen.\n\n![Zaal](zaal.png)\n\nTwee.'));
+  const place = admin.url().match(/id=(\d+)/)[1];
+  await admin.setInputFiles('#files', png('zaal.png'));
+  await admin.locator('main form button[type=submit]').click();
+  await admin.waitForLoadState('load');
+  await admin.goto(base + '/administrator/index.php?option=com_content&task=article.edit&id=' + place);
+  await admin.waitForFunction(() => window.tinymce?.get('jform_articletext')?.initialized);
+  const zaal = pictures(await text())[0];
+  await admin.evaluate(() => { const editor = tinymce.get('jform_articletext'); editor.setContent(editor.getContent().replace('<p>Een.</p>', '<p>Een.</p><hr id="system-readmore">')); editor.save(); Joomla.submitbutton('article.save'); });
+  await admin.waitForURL(/view=articles/);
+  await update(place, plain('verslag 2.md', '# Verslag\n\nEen nieuw.\n\n![Zaal](zaal.png)\n\nTwee.\n\n![Tuin](tuin.png)'));
+  const renewed = await text();
+  ok('new text', renewed.includes('Een nieuw.') && !renewed.includes('Een.<') && !renewed.includes('Verslag</h'), renewed);
+  ok('added image stays', zaal && pictures(renewed).join() === zaal && /added earlier|eerder had toegevoegd/.test(await message()) && /tuin\.png/.test(await message()) && !/zaal\.png/.test(await message()), renewed + await message());
+  ok('read more stays', /Een nieuw\.<\/p>\s*<hr id="system-readmore"/.test(renewed), renewed);
+  await admin.evaluate(() => Joomla.submitbutton('article.save'));
+  await admin.waitForURL(/view=articles/);
+  await admin.goto(component);
+  ok('update link', await admin.locator('#document-recent a[href*="target=update"]').count() > 0);
+  await admin.click('#document-recent a[href*="article=' + place + '"]');
+  await admin.waitForSelector('#jform_article_id', { state: 'attached' });
+  ok('article is chosen already', await admin.inputValue('#jform_article_id') === place && await admin.inputValue('#jform_article') === 'Verslag', await admin.inputValue('#jform_article'));
+  await admin.screenshot({ path: shots + '/update.png', fullPage: true });
 
   await admin.setViewportSize({ width: 390, height: 800 });
   await admin.goto(component);

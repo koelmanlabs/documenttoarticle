@@ -24,12 +24,15 @@ use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\ConversionEx
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\DocumentConverter;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\NumberFormat;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Converter\Result;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\ArticleImages;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\FileTypes;
 use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\ImageStorage;
 
 final class ImportModel extends FormModel
 {
     private string $title = '';
+
+    private int $keptImages = 0;
 
     private bool $hasMacros = false;
 
@@ -64,9 +67,10 @@ final class ImportModel extends FormModel
         $data   = (array) $app->getUserState('com_documenttoarticle.import', []);
         $target = $app->getInput()->getCmd('target', '');
 
-        // The buttons on the dashboard lead to one of the two.
-        if (\in_array($target, ['new', 'existing'], true)) {
-            $data['target'] = $target;
+        // The buttons on the dashboard lead to one of the three.
+        if (\in_array($target, ['new', 'existing', 'update'], true)) {
+            $data['target']  = $target;
+            $data['article'] = $app->getInput()->getInt('article', 0);
         }
 
         $data['catid'] = ($data['catid'] ?? 0) ?: (int) ComponentHelper::getParams('com_documenttoarticle')->get('category', 0);
@@ -78,6 +82,12 @@ final class ImportModel extends FormModel
     public function getTitle(): string
     {
         return $this->title;
+    }
+
+    /** The number of images that somebody added to the article by hand, and that were placed in the new text again. */
+    public function getKeptImages(): int
+    {
+        return $this->keptImages;
     }
 
     public function hasMacros(): bool
@@ -159,8 +169,8 @@ final class ImportModel extends FormModel
     }
 
     /**
-     * Opens an existing article with the content of an uploaded document in it. Nothing changes on the website until
-     * the user saves the article.
+     * Opens an existing article with the content of an uploaded document in it, or with that content instead of the old
+     * text. Nothing changes on the website until the user saves the article.
      *
      * @param array<string, mixed>      $data The posted form.
      * @param array<string, mixed>|null $file The uploaded file.
@@ -181,10 +191,27 @@ final class ImportModel extends FormModel
             throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_CHECKED_OUT');
         }
 
-        $result          = $this->convert($file, false);
-        [$html, $folder] = $this->storeImages($result, $article->alias);
-        $html            = ComponentHelper::filterText($html);
-        $model           = $app->bootComponent('com_content')->getMVCFactory()->createModel('Article', 'Administrator', ['ignore_request' => true]);
+        $update = ($data['target'] ?? '') === 'update';
+        $old    = $article->introtext . $article->fulltext;
+        // The article keeps its own title, so that of the document would be there twice.
+        $result = $this->convert($file, $update);
+
+        if ($result->html() === '') {
+            throw new ConversionException('COM_DOCUMENTTOARTICLE_ERROR_EMPTY');
+        }
+
+        // Keep the "Read more" where it was, as far as that can be told.
+        $readMore        = $update && trim($article->fulltext) !== '' ? max(1, preg_match_all('#<p\b[^>]*>(?!\s*</p>)#', $article->introtext)) : 0;
+        [$html, $folder] = $this->storeImages($result, $article->alias, $readMore);
+        $placed          = [];
+
+        if ($update) {
+            $html            = $folder === null ? $html : ImageStorage::reuse($html, $folder, ArticleImages::files($old));
+            [$html, $placed] = ArticleImages::keep($html, $old);
+        }
+
+        $html  = ComponentHelper::filterText($html);
+        $model = $app->bootComponent('com_content')->getMVCFactory()->createModel('Article', 'Administrator', ['ignore_request' => true]);
 
         if (!$model->checkout($id)) {
             if ($folder !== null && is_dir($folder)) {
@@ -195,7 +222,11 @@ final class ImportModel extends FormModel
         }
 
         $item              = $model->getItem($id);
-        $item->articletext = ($data['position'] ?? 'end') === 'start' ? $html . "\n" . $item->articletext : $item->articletext . "\n" . $html;
+        $item->articletext = match (true) {
+            $update                                  => $html,
+            ($data['position'] ?? 'end') === 'start' => $html . "\n" . $item->articletext,
+            default                                  => $item->articletext . "\n" . $html,
+        };
         // The helper of Joomla cannot be kept in the session; the field takes the numbers as well.
         $item->tags = (string) ($item->tags->tags ?? '');
 
@@ -204,8 +235,26 @@ final class ImportModel extends FormModel
         $app->setUserState('com_content.edit.article.id', array_values(array_unique([...array_map(intval(...), $open), $id])));
         $app->setUserState('com_content.edit.article.data', $item);
         $this->remember($result, $html);
+        $this->forgetPlaced($placed, $html);
 
         return $id;
+    }
+
+    /**
+     * Images that were placed again need no warning.
+     *
+     * @param array<int, array{type: string, name: string, address: string}> $placed
+     */
+    private function forgetPlaced(array $placed, string $html): void
+    {
+        $this->keptImages    = \count($placed);
+        $names               = array_map(basename(...), array_column($placed, 'name'));
+        $this->missingImages = array_values(array_filter($this->missingImages, static fn (string $name): bool => !\in_array(basename($name), $names, true)));
+
+        if (\in_array('remote', array_column($placed, 'type'), true)) {
+            $left             = implode(' ', array_column(ArticleImages::find($html), 'address'));
+            $this->imageHosts = array_values(array_filter($this->imageHosts, static fn (string $host): bool => str_contains($left, $host)));
+        }
     }
 
     /**

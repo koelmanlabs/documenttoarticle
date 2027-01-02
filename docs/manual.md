@@ -7,6 +7,7 @@
 - [Making an article](#making-an-article)
 - [Several documents at once](#several-documents-at-once)
 - [Adding a document to an existing article](#adding-a-document-to-an-existing-article)
+- [Updating an article with a new version of the document](#updating-an-article-with-a-new-version-of-the-document)
 - [Checking the images](#checking-the-images)
 - [What comes along, per file type](#what-comes-along-per-file-type)
 - [Scanned PDFs](#scanned-pdfs)
@@ -25,7 +26,7 @@ New versions appear under System > Update > Extensions. Versions before 1.3.0 do
 
 ![The dashboard](images/dashboard.png)
 
-Components > DocumentToArticle opens the dashboard. From there you make a new article or add a document to an existing one. You also see the last articles made from a document, and the articles in which images are still missing. Articles made before version 1.4.0 are not in the first list.
+Components > DocumentToArticle opens the dashboard. From there you make a new article, add a document to an existing one, or update an article. You also see the last articles made from a document, and the articles in which images are still missing. Articles made before version 1.4.0 are not in the first list.
 
 Administrators also see whether the site is ready: which file types are on, how large a document can be, and whether images can be stored.
 
@@ -70,6 +71,21 @@ The documents are converted one by one. For each one the list shows a link to th
 What was already there stays. The title of the document becomes a heading.
 
 The images are stored on the site right away, also when you do not save the article afterwards. In that case, remove them in Media. Both ways only work in the administrator area, not when editing on the site itself.
+
+## Updating an article with a new version of the document
+
+Did the document change? Then you do not have to make a new article.
+
+1. Go to Components > DocumentToArticle and click **Update an existing article**. For an article in the list on the dashboard you can also click **Update with a new version**.
+2. Choose the new document and the article.
+3. Click **Convert document**. The article opens with the new text instead of the old one.
+4. Check it and save. If you choose Close, the old text stays.
+
+- The title, category, tags and other settings of the article stay. So does its address.
+- **Changes you made in the old text yourself are not in the new one.** Make them in the document, or make them again. If versions are on in the options of Articles, you can still find the old text under **Versions** after you save.
+- Images that did not change are not stored again. Images you added in the screen for checking images with version 1.6.0 or later come back in the same place. Check them, because in a Word document the places of charts can shift.
+- Images that are no longer used stay in the folder. Remove them in Media if you want.
+- A "Read more" comes after the same number of paragraphs as before.
 
 ## Checking the images
 

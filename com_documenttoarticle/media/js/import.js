@@ -13,7 +13,7 @@ const field = document.getElementById('jform_document');
 const status = document.getElementById('document-status');
 
 const title = document.getElementById('jform_title');
-const isNew = () => !form.querySelector('[name="jform[target]"][value=existing]').checked;
+const isNew = () => form.querySelector('[name="jform[target]"][value=new]').checked;
 
 let pdf = null;
 

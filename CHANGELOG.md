@@ -1,5 +1,9 @@
 # Changes
 
+## 1.6.0
+
+- Update an article with a new version of the document. The title, address and settings stay, and so do images that did not change or that you added yourself. Nothing changes until you save.
+
 ## 1.5.0
 
 - Convert several documents at once. Each one becomes an article, and a list shows what happened to each document.

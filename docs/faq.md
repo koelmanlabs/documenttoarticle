@@ -48,6 +48,9 @@ No, only in the administrator area.
 **How do I put a document in an article that already exists?**
 Go to Components > DocumentToArticle and click Add to an existing article. To put it in the middle of the text, use the button Insert document in the editor.
 
+**My document has changed. Do I have to make a new article?**
+No. Choose Update an existing article on the dashboard. The article gets the new text and keeps its title, address and settings. Changes you made in the old text yourself are lost.
+
 **I do not see the button Insert document.**
 In TinyMCE it is under CMS Content. If it is not there, check that you have permission to use DocumentToArticle, and that the plugin "Button - DocumentToArticle" is enabled under System > Manage > Plugins.
 

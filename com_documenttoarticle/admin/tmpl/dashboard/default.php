@@ -25,6 +25,7 @@ $marks  = ['ok' => ['icon-check text-success', 'OK'], 'warning' => ['icon-exclam
 	<div class="d-flex flex-wrap gap-2">
 		<a class="btn btn-primary btn-lg" href="<?php echo Route::_('index.php?option=com_documenttoarticle&view=import&target=new'); ?>"><span class="icon-file-plus" aria-hidden="true"></span> <?php echo Text::_('COM_DOCUMENTTOARTICLE_TARGET_NEW'); ?></a>
 		<a class="btn btn-secondary btn-lg" href="<?php echo Route::_('index.php?option=com_documenttoarticle&view=import&target=existing'); ?>"><span class="icon-pencil-alt" aria-hidden="true"></span> <?php echo Text::_('COM_DOCUMENTTOARTICLE_TARGET_EXISTING'); ?></a>
+		<a class="btn btn-secondary btn-lg" href="<?php echo Route::_('index.php?option=com_documenttoarticle&view=import&target=update'); ?>"><span class="icon-sync" aria-hidden="true"></span> <?php echo Text::_('COM_DOCUMENTTOARTICLE_TARGET_UPDATE'); ?></a>
 	</div>
 </div>
 <div class="row g-3">
@@ -48,7 +49,8 @@ $marks  = ['ok' => ['icon-check text-success', 'OK'], 'warning' => ['icon-exclam
 							<?php foreach ($this->recent as $article) : ?>
 								<?php [$state, $colour] = $states[(int) $article->state] ?? $states[0]; ?>
 								<tr>
-									<th scope="row" style="min-width: 9rem;"><a href="<?php echo Route::_('index.php?option=com_content&task=article.edit&id=' . (int) $article->id); ?>"><?php echo $this->escape($article->title); ?></a></th>
+									<th scope="row" style="min-width: 9rem;"><a href="<?php echo Route::_('index.php?option=com_content&task=article.edit&id=' . (int) $article->id); ?>"><?php echo $this->escape($article->title); ?></a>
+										<a class="d-block small fw-normal" href="<?php echo Route::_('index.php?option=com_documenttoarticle&view=import&target=update&article=' . (int) $article->id); ?>"><?php echo Text::_('COM_DOCUMENTTOARTICLE_RECENT_UPDATE'); ?><span class="visually-hidden">: <?php echo $this->escape($article->title); ?></span></a></th>
 									<td><?php echo $this->escape(FileTypes::name($article->type)); ?></td>
 									<td><span class="badge <?php echo $colour; ?>"><?php echo Text::_($state); ?></span></td>
 									<td class="d-none d-xxl-table-cell"><?php echo $this->escape((string) $article->author); ?></td>
