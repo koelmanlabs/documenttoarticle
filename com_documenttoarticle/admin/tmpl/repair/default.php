@@ -11,6 +11,7 @@
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Router\Route;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\Assets;
 
 /** @var \Koelmanlabs\Component\Documenttoarticle\Administrator\View\Repair\HtmlView $this */
 
@@ -19,7 +20,8 @@ $colors = ['missing' => 'bg-danger', 'broken' => 'bg-danger', 'remote' => 'bg-wa
 
 Text::script('COM_DOCUMENTTOARTICLE_REMOTE_WORKS');
 Text::script('COM_DOCUMENTTOARTICLE_REMOTE_FAILS');
-$this->getDocument()->getWebAssetManager()->useScript('core')->useScript('keepalive')->addInlineScript(
+$manager = $this->getDocument()->getWebAssetManager();
+$manager->useScript('core')->useScript('messages')->useScript('keepalive')->addInlineScript(
     // The browser looks whether an image loads, so that the server never has to visit an address from a document.
     <<<'JS'
     document.addEventListener('DOMContentLoaded', () => {
@@ -36,17 +38,11 @@ $this->getDocument()->getWebAssetManager()->useScript('core')->useScript('keepal
       });
     });
     JS
-)->addInlineStyle(
-    // On a phone the cells come below each other.
-    '@media (max-width: 767px) {
-        #document-images thead { display: none; }
-        #document-images, #document-images tbody, #document-images tr, #document-images th, #document-images td { display: block; }
-        #document-images tr { padding: .75rem 0; border-bottom: 1px solid var(--border-color, #dee2e6); }
-        #document-images th, #document-images td { padding: .25rem 0; border: 0; }
-    }'
 );
+Assets::style($manager);
+Assets::script($manager, 'drop');
 ?>
-<div class="main-card p-4">
+<div class="main-card p-4 dta">
 	<h2><?php echo $this->escape($this->article->title); ?></h2>
 	<?php if (!$this->images) : ?>
 		<p><?php echo Text::_('COM_DOCUMENTTOARTICLE_REPAIR_DONE'); ?></p>
@@ -56,7 +52,14 @@ $this->getDocument()->getWebAssetManager()->useScript('core')->useScript('keepal
 			<p><?php echo Text::_('COM_DOCUMENTTOARTICLE_REPAIR_INTRO'); ?></p>
 			<div class="mb-4">
 				<label class="form-label fw-bold" for="files"><?php echo Text::_('COM_DOCUMENTTOARTICLE_REPAIR_MANY'); ?></label>
-				<input class="form-control" type="file" id="files" name="files[]" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+				<div class="dta-drop" data-drop>
+					<div data-drop-hint>
+						<span class="dta-icon" aria-hidden="true"><span class="icon-images"></span></span>
+						<strong><?php echo Text::_('COM_DOCUMENTTOARTICLE_DROP_IMAGES'); ?></strong>
+					</div>
+					<ul></ul>
+					<input class="form-control" type="file" id="files" name="files[]" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+				</div>
 				<div class="form-text"><?php echo Text::sprintf('COM_DOCUMENTTOARTICLE_REPAIR_MANY_DESC', max(1, (int) ini_get('max_file_uploads'))); ?></div>
 			</div>
 			<table class="table" id="document-images">
@@ -94,7 +97,7 @@ $this->getDocument()->getWebAssetManager()->useScript('core')->useScript('keepal
 				</tbody>
 			</table>
 			<button type="submit" class="btn btn-primary"><span class="icon-upload" aria-hidden="true"></span> <?php echo Text::_('COM_DOCUMENTTOARTICLE_REPAIR_BUTTON'); ?></button>
-			<a class="btn btn-secondary" href="<?php echo $edit; ?>"><?php echo Text::_('COM_DOCUMENTTOARTICLE_TO_ARTICLE'); ?></a>
+			<a class="btn btn-outline-primary" href="<?php echo $edit; ?>"><?php echo Text::_('COM_DOCUMENTTOARTICLE_TO_ARTICLE'); ?></a>
 			<input type="hidden" name="task" value="repair.save">
 			<input type="hidden" name="id" value="<?php echo (int) $this->article->id; ?>">
 			<?php echo HTMLHelper::_('form.token'); ?>

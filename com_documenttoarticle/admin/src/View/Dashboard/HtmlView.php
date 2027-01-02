@@ -14,6 +14,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use Joomla\CMS\Toolbar\ToolbarHelper;
+use Koelmanlabs\Component\Documenttoarticle\Administrator\Helper\Assets;
 
 final class HtmlView extends BaseHtmlView
 {
@@ -47,12 +48,14 @@ final class HtmlView extends BaseHtmlView
         $this->manual    = $docs . ($dutch ? 'nl/handleiding.md' : 'manual.md');
         $this->questions = $docs . ($dutch ? 'nl/veelgestelde-vragen.md' : 'faq.md');
 
-        ToolbarHelper::title(Text::_('COM_DOCUMENTTOARTICLE_DASHBOARD_TITLE'), 'file-import');
+        ToolbarHelper::title(Text::_('COM_DOCUMENTTOARTICLE_DASHBOARD_TITLE'), 'file-import fa-file-import');
 
         if ($model->canConfigure()) {
             $this->checks = $model->getChecks();
             ToolbarHelper::preferences('com_documenttoarticle');
         }
+
+        Assets::style($this->getDocument()->getWebAssetManager());
 
         parent::display($tpl);
     }

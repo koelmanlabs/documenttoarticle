@@ -98,7 +98,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   ok('images that do not load are reported', /does not load|laadt niet/.test((await rows()).join()), await rows());
   await admin.evaluate(() => scrollTo(0, 0));
   await admin.screenshot({ path: shots + '/repair.png', fullPage: true });
-  await admin.click('main a.btn-secondary');
+  await admin.click('main a.btn-outline-primary');
   await admin.waitForSelector('#jform_title');
   const markdown = await text(admin);
   ok('markdown opens the article', await admin.inputValue('#jform_title') === 'Handleiding voor de moestuin', admin.url());
@@ -150,7 +150,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
 
   await send(admin, { name: 'latin.md', mimeType: 'text/plain', buffer: Buffer.from('# Caf\xe9\n\nVoil\xe0 <img src="<b>x</b>">', 'latin1') });
   ok('strange name of an image is only text', !(await admin.$('main tbody th b')), admin.url());
-  await admin.click('main a.btn-secondary');
+  await admin.click('main a.btn-outline-primary');
   await admin.waitForSelector('#jform_title');
   ok('other encoding', await admin.inputValue('#jform_title') === 'Café' && (await text(admin)).includes('Voilà'), await text(admin));
   await send(admin, { name: 'photo.md', mimeType: 'text/plain', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 0]) });
@@ -229,7 +229,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   // What the browser sends can be forged.
   await send(admin, 'pdf/forged.docx');
   ok('forged images are missing', admin.url().includes('view=repair'), await message(admin));
-  await admin.click('main a.btn-secondary');
+  await admin.click('main a.btn-outline-primary');
   await admin.waitForSelector('#jform_title');
   const forged2 = await text(admin);
   ok('nothing strange from a forged file', !/<script|<img[^>]*onerror|javascript:|etc\/passwd"|<iframe/i.test(forged2) && forged2.includes('&lt;script&gt;'), forged2);

@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.1
+
+- A clearer design. The three things you can do look the same on the dashboard and in the form, and you can drop documents and images on the page.
+- The list of several documents shows how far it is, and what happened to each one.
+- The screens also work well on a phone and in dark mode.
+
 ## 1.6.0
 
 - Update an article with a new version of the document. The title, address and settings stay, and so do images that did not change or that you added yourself. Nothing changes until you save.

@@ -37,7 +37,7 @@ Administrators also see whether the site is ready: which file types are on, how 
 1. Go to Components > DocumentToArticle and click **Make a new article**.
 2. Choose a document and a category.
 3. Leave the title empty to use the title in the document. If it has none, the name of the file is used.
-4. Click **Convert document**.
+4. Click **Convert**.
 
 The article opens in the normal edit screen. It is not published yet, so you can check it first.
 
@@ -57,7 +57,7 @@ The documents are converted one by one. For each one the list shows a link to th
 
 1. Go to Components > DocumentToArticle and click **Add to an existing article**.
 2. Choose the document and the article, and whether it goes at the start or at the end.
-3. Click **Convert document**. The article opens with the document in it.
+3. Click **Add**. The article opens with the document in it.
 4. Check it and save. If you choose Close, the article stays as it was.
 
 **In the middle of the text**
@@ -76,9 +76,9 @@ The images are stored on the site right away, also when you do not save the arti
 
 Did the document change? Then you do not have to make a new article.
 
-1. Go to Components > DocumentToArticle and click **Update an existing article**. For an article in the list on the dashboard you can also click **Update with a new version**.
+1. Go to Components > DocumentToArticle and click **Update an existing article**. For an article in the list on the dashboard you can also click the button with the two arrows.
 2. Choose the new document and the article.
-3. Click **Convert document**. The article opens with the new text instead of the old one.
+3. Click **Update**. The article opens with the new text instead of the old one.
 4. Check it and save. If you choose Close, the old text stays.
 
 - The title, category, tags and other settings of the article stay. So does its address.

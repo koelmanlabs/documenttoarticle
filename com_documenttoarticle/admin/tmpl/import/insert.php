@@ -17,9 +17,9 @@ use Joomla\CMS\Router\Route;
 // The window that the button below the editor opens. The script turns the button on.
 $this->useScript('insert');
 ?>
-<form action="<?php echo Route::_('index.php?option=com_documenttoarticle&format=json'); ?>" method="post" enctype="multipart/form-data" id="document-form" class="form-validate p-4">
+<form action="<?php echo Route::_('index.php?option=com_documenttoarticle&format=json'); ?>" method="post" enctype="multipart/form-data" id="document-form" class="form-validate p-4 dta">
 	<p><?php echo Text::_('COM_DOCUMENTTOARTICLE_INSERT_INTRO'); ?></p>
-	<?php echo $this->form->renderField('document'); ?>
+	<?php require __DIR__ . '/drop.php'; ?>
 	<button type="submit" class="btn btn-primary" disabled><span class="icon-upload" aria-hidden="true"></span> <?php echo Text::_('COM_DOCUMENTTOARTICLE_INSERT_BUTTON'); ?></button>
 	<p class="mt-3 mb-0 fw-bold" id="document-status" role="status" hidden></p>
 	<input type="hidden" name="task" value="import.insert">

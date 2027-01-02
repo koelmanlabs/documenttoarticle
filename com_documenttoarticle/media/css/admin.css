@@ -1,0 +1,350 @@
+/**
+ * The screens of DocumentToArticle in the administrator area. Colours come from the template, so that they follow
+ * its settings and its dark mode.
+ *
+ * @copyright  (C) 2026 Koelmanlabs
+ * @license    GNU General Public License version 3 or later
+ */
+
+.dta {
+  --dta-accent: var(--link-color, #2a69b8);
+  --dta-line: color-mix(in srgb, currentColor 20%, transparent);
+  --dta-tint: color-mix(in srgb, var(--dta-accent) 9%, transparent);
+}
+
+.dta h2 {
+  margin-bottom: 1rem;
+  font-size: 1.25rem;
+}
+
+.dta-muted {
+  color: color-mix(in srgb, currentColor 75%, transparent);
+}
+
+/* The colour of the template for these buttons is too dark for its dark mode. */
+.dta .btn-outline-primary:not(:hover, :active) {
+  color: var(--dta-accent);
+  background: transparent;
+  border-color: var(--dta-accent);
+}
+
+.dta .btn > span[class^=icon-],
+.dta .btn > span > span[class^=icon-] {
+  margin-inline-end: .25rem;
+}
+
+/* The three things you can do: links on the dashboard, choices in the form. */
+.dta-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 1rem;
+  min-width: 0;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  border: 0;
+}
+
+.dta-action {
+  position: relative;
+  display: flex;
+  gap: .875rem;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid var(--dta-line);
+  border-radius: .5rem;
+  transition: border-color .15s, background-color .15s;
+}
+
+.dta-action:hover {
+  color: inherit;
+  text-decoration: none;
+  border-color: var(--dta-accent);
+}
+
+a.dta-action:focus-visible,
+input:focus-visible + .dta-action,
+.dta-drop.is-ready:focus-within {
+  outline: 3px solid var(--dta-accent);
+  outline-offset: 2px;
+}
+
+input:checked + .dta-action {
+  background: var(--dta-tint);
+  border-color: var(--dta-accent);
+  box-shadow: inset 0 0 0 1px var(--dta-accent);
+}
+
+.dta-action strong {
+  display: block;
+  margin-bottom: .125rem;
+}
+
+.dta-action small {
+  display: block;
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+.dta-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--dta-accent);
+  background: var(--dta-tint);
+  border-radius: .5rem;
+}
+
+/* Where documents and images are dropped or chosen. Without a script it is an ordinary file field. */
+.dta-drop {
+  position: relative;
+  padding: 1.25rem;
+  text-align: center;
+  border: 2px dashed var(--dta-line);
+  border-radius: .5rem;
+}
+
+.dta-drop:not(.is-ready) [data-drop-hint] {
+  display: none;
+}
+
+.dta-drop.is-ready input[type=file] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.dta-drop.is-ready:hover,
+.dta-drop.is-over,
+.dta-drop.has-files {
+  border-color: var(--dta-accent);
+}
+
+.dta-drop.is-over,
+.dta-drop.has-files {
+  background: var(--dta-tint);
+}
+
+.dta-drop.has-files {
+  border-style: solid;
+}
+
+.dta-drop:has(input.invalid) {
+  border-color: var(--danger, #c52827);
+}
+
+.dta-drop .dta-icon {
+  margin: 0 auto .5rem;
+}
+
+.dta-drop ul {
+  margin: 0 0 .25rem;
+  padding: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  list-style: none;
+}
+
+.dta-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  margin: .75rem 0 1.5rem;
+  padding: 0;
+  font-size: .8125rem;
+  list-style: none;
+}
+
+.dta-types li {
+  padding: .125rem .625rem;
+  border: 1px solid var(--dta-line);
+  border-radius: 1rem;
+}
+
+.dta-form {
+  max-width: 64rem;
+}
+
+.dta-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  gap: 0 1.5rem;
+}
+
+.dta-fields .control-group {
+  display: block;
+  min-width: 0;
+  margin: 0 0 1.25rem;
+}
+
+.dta-fields .control-group.hidden {
+  display: none;
+}
+
+.dta-fields .control-label {
+  width: auto;
+  padding: 0 0 .375rem;
+}
+
+.dta-fields .controls {
+  min-width: 0;
+}
+
+.dta-note {
+  display: flex;
+  gap: .625rem;
+  margin: 0 0 1.25rem;
+}
+
+.dta-note.hidden {
+  display: none;
+}
+
+.dta-note > span:first-child {
+  margin-top: .25rem;
+  color: var(--dta-accent);
+}
+
+/* What happened to each of several documents. */
+.dta-progress {
+  display: block;
+  width: 100%;
+  height: .5rem;
+  margin: .5rem 0 0;
+  accent-color: var(--dta-accent);
+}
+
+.dta-progress[hidden] {
+  display: none;
+}
+
+.dta-state {
+  flex: none;
+  width: 1.25rem;
+  margin-top: .25rem;
+  text-align: center;
+}
+
+[data-state=done] .dta-state {
+  color: var(--success, #457d54);
+}
+
+[data-state=failed] .dta-state {
+  color: var(--danger, #c52827);
+}
+
+/* Dashboard. */
+.dta-head {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.dta-head p {
+  margin: 0;
+}
+
+.dta-head .dta-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.dta-head + .dta-actions {
+  margin-bottom: 0;
+}
+
+.dta-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dta-checks li {
+  display: flex;
+  gap: .625rem;
+  padding: .5rem 0;
+  border-top: 1px solid var(--dta-line);
+}
+
+.dta-checks li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.dta-checks li:last-child {
+  padding-bottom: 0;
+}
+
+.dta-checks small {
+  display: block;
+  font-size: .875rem;
+}
+
+.dta-empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  border: 2px dashed var(--dta-line);
+  border-radius: .5rem;
+}
+
+.dta-checks [class^=icon-] {
+  flex: none;
+  width: 1rem;
+  text-align: center;
+}
+
+#document-recent th,
+#document-recent td {
+  padding: .625rem .5rem;
+}
+
+#document-recent tr > :first-child {
+  padding-inline-start: 0;
+  overflow-wrap: anywhere;
+}
+
+#document-recent tr > :last-child {
+  padding-inline-end: 0;
+}
+
+#document-recent .btn > span[class^=icon-] {
+  margin: 0;
+}
+
+/* On a phone the cells come below each other. */
+@media (max-width: 767px) {
+  #document-images thead {
+    display: none;
+  }
+
+  #document-images,
+  #document-images tbody,
+  #document-images tr,
+  #document-images th,
+  #document-images td {
+    display: block;
+  }
+
+  #document-images tr {
+    padding: .75rem 0;
+    border-bottom: 1px solid var(--dta-line);
+  }
+
+  #document-images th,
+  #document-images td {
+    padding: .25rem 0;
+    border: 0;
+  }
+}

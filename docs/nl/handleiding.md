@@ -33,7 +33,7 @@ Beheerders zien ook of de site er klaar voor is: welke bestandssoorten aan staan
 1. Ga naar Componenten > DocumentToArticle en klik op **Nieuw artikel maken**.
 2. Kies een document en een categorie.
 3. Laat de titel leeg om de titel uit het document te gebruiken. Heeft het document geen titel, dan wordt het de naam van het bestand.
-4. Klik op **Document omzetten**.
+4. Klik op **Omzetten**.
 
 Het artikel opent in het gewone bewerkscherm. Het is nog niet gepubliceerd, dus je kunt het eerst nakijken.
 
@@ -49,7 +49,7 @@ De documenten worden één voor één omgezet. In de lijst staat per document ee
 
 1. Ga naar Componenten > DocumentToArticle en klik op **Toevoegen aan bestaand artikel**.
 2. Kies het document en het artikel, en of het bovenaan of onderaan moet komen.
-3. Klik op **Document omzetten**. Het artikel opent met het document erin.
+3. Klik op **Toevoegen**. Het artikel opent met het document erin.
 4. Kijk het na en sla het op. Kies je Sluiten, dan blijft het artikel zoals het was.
 
 **Midden in de tekst**
@@ -68,9 +68,9 @@ De afbeeldingen staan meteen op de site, ook als je het artikel daarna niet opsl
 
 Is het document aangepast? Dan hoef je geen nieuw artikel te maken.
 
-1. Ga naar Componenten > DocumentToArticle en klik op **Bestaand artikel bijwerken**. Bij een artikel in de lijst op het dashboard kun je ook op **Bijwerken met nieuwe versie** klikken.
+1. Ga naar Componenten > DocumentToArticle en klik op **Bestaand artikel bijwerken**. Bij een artikel in de lijst op het dashboard kun je ook op de knop met de twee pijlen klikken.
 2. Kies het nieuwe document en het artikel.
-3. Klik op **Document omzetten**. Het artikel opent met de nieuwe tekst in plaats van de oude.
+3. Klik op **Bijwerken**. Het artikel opent met de nieuwe tekst in plaats van de oude.
 4. Kijk het na en sla het op. Kies je Sluiten, dan blijft de oude tekst staan.
 
 - De titel, categorie, tags en andere instellingen van het artikel blijven. Het adres ook.

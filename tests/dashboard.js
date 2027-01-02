@@ -141,11 +141,11 @@ const ok = (name, good, extra = '') => { if (!good) failed++; console.log((good 
 
   await make(plain('foto.md', '# Met foto\n\n![Foto](weg.png)'));
   await admin.goto(component);
-  ok('recent articles', await admin.locator('#document-recent tbody tr').count() === 4 && /Markdown/.test(await admin.textContent('#document-recent')), await admin.textContent('#document-recent'));
+  ok('recent articles', await admin.locator('#document-recent tbody tr').count() === 4 && /\.md/.test(await admin.textContent('#document-recent')), await admin.textContent('#document-recent'));
   ok('missing images', /Met foto/.test(await admin.textContent('#document-unfinished')));
   await admin.screenshot({ path: shots + '/dashboard.png', fullPage: true });
   // Several documents at once.
-  const rows = () => admin.$$eval('#document-list li', list => list.map(row => row.className.replace(/.*list-group-item-?/, '') + ': ' + row.innerText));
+  const rows = () => admin.$$eval('#document-list li', list => list.map(row => ({ done: 'success', failed: 'danger' }[row.dataset.state] || '') + ': ' + row.innerText));
   const files = async (...list) => {
     await admin.goto(component + '&view=import&target=new');
     await admin.selectOption('#jform_catid', '2');

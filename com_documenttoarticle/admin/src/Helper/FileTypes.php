@@ -47,10 +47,16 @@ final class FileTypes
         return implode(',', array_map(static fn (string $type): string => '.' . implode(',.', self::EXTENSIONS[$type]), self::allowed()));
     }
 
+    /** @return string[] The allowed types, each in words. */
+    public static function names(): array
+    {
+        return array_map(self::name(...), self::allowed());
+    }
+
     /** The allowed types in words. */
     public static function describe(): string
     {
-        return implode(', ', array_map(self::name(...), self::allowed())) ?: Text::_('COM_DOCUMENTTOARTICLE_TYPES_NONE');
+        return implode(', ', self::names()) ?: Text::_('COM_DOCUMENTTOARTICLE_TYPES_NONE');
     }
 
     public static function name(string $type): string

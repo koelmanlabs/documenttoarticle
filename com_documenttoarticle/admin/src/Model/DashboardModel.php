@@ -28,10 +28,8 @@ final class DashboardModel extends BaseDatabaseModel
         $database = $this->getDatabase();
         $query    = $database->getQuery(true)
             ->select($database->quoteName(['c.id', 'c.title', 'c.state', 'c.created_by', 'i.type', 'i.created']))
-            ->select($database->quoteName('u.name', 'author'))
             ->from($database->quoteName('#__documenttoarticle_imports', 'i'))
             ->join('INNER', $database->quoteName('#__content', 'c'), $database->quoteName('c.id') . ' = ' . $database->quoteName('i.article_id'))
-            ->join('LEFT', $database->quoteName('#__users', 'u'), $database->quoteName('u.id') . ' = ' . $database->quoteName('c.created_by'))
             ->where($database->quoteName('c.state') . ' >= 0')
             ->order($database->quoteName('i.article_id') . ' DESC');
         $user     = $this->getCurrentUser();
@@ -65,7 +63,7 @@ final class DashboardModel extends BaseDatabaseModel
         $say    = static fn (string $key): string => Text::_('COM_DOCUMENTTOARTICLE_CHECK_' . $key);
 
         return [
-            $check('ok', 'TYPES', FileTypes::describe()),
+            $check('ok', 'TYPES', FileTypes::allowed() ? '.' . implode(', .', FileTypes::allowed()) : FileTypes::describe()),
             $check(
                 $limit && $limit < self::SMALL_UPLOAD ? 'warning' : 'ok',
                 'UPLOAD',

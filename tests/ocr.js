@@ -59,7 +59,7 @@ const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${con
   await page.waitForSelector('#document-stop', { state: 'visible' });
   await page.waitForSelector('#document-stop', { state: 'hidden', timeout: 90000 });
   const rows = await page.locator('#document-list li').allInnerTexts();
-  ok('several scans', await page.locator('#document-list .list-group-item-success').count() === 2 && /No text was found|geen tekst gevonden/.test(rows[0]) && /Notulen/.test(rows[1]), rows.join(' | '));
+  ok('several scans', await page.locator('#document-list [data-state=done]').count() === 2 && /No text was found|geen tekst gevonden/.test(rows[0]) && /Notulen/.test(rows[1]), rows.join(' | '));
 
   await convert('pdf/empty-scan.pdf');
   ok('nothing to recognise', /No text was found|geen tekst gevonden/.test(await message()), await message());
